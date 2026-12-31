@@ -1,0 +1,26 @@
+// =========================================================
+// LumiClay Design System · v8.0
+// 共享设计系统 —— 首页 / 控制台 / 工作台 / 登录页 四页同源
+// ---------------------------------------------------------
+// 这是 **SCSS 源文件**，不是最终产物。
+// 产物：frontend/css/lumiclay.css（由 scripts/build_css.py 编译）
+//
+// ⚠️ 不要再直接改 frontend/css/lumiclay.css —— 下次编译会被覆盖。
+//    改样式改这里，然后 `.venv/Scripts/python.exe scripts/build_css.py`。
+//
+// 分层（按此顺序维护，勿打散）：
+//   _palette     基准色（3 个颜色 + 1 个中性），其余全部派生
+//   _contrast    对比度函数
+//   _checks      构建期 WCAG 断言（不达标直接中断编译）
+//   _tokens      ① 设计变量
+//   _base        ② 重置与背景（光 + 颗粒）
+//   _primitives  ③ 导航 / 按钮 / 标签 / 表单
+//   _home        ④ 首页区块 + 全站卡片基类
+// 控制台与工作台专有部件见 console.scss（@use 同一份 tokens）。
+// =========================================================
+
+@use "checks";      // 只为了跑断言，不产出任何 CSS
+@use "tokens";
+@use "base";
+@use "primitives";
+@use "home";

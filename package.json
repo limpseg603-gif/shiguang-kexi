@@ -1,0 +1,17 @@
+{
+  "name": "qzqz-teaching-agent-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "description": "前端构建工具链：SCSS 编译 + 自托管 GSAP。运行时不依赖此目录，产物已提交。",
+  "scripts": {
+    "build:css": "python scripts/build_css.py",
+    "check:css": "python scripts/build_css.py --check",
+    "watch:css": "python scripts/build_css.py --watch"
+  },
+  "dependencies": {
+    "gsap": "3.15.1"
+  },
+  "devDependencies": {
+    "sass": "1.107.1"
+  }
+}

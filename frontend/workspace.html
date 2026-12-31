@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工作台 &mdash; 拾光 · 课隙</title>
+<meta name="description" content="自测练习、苏格拉底式辅导、学情分析与知识库检索" />
+<link rel="stylesheet" href="/static/css/fonts.css" />
+<link rel="stylesheet" href="/static/css/lumiclay.css?v=15.3" />
+<link rel="stylesheet" href="/static/css/console.css" />
+<!-- ⚠ 加载顺序敏感：workspace.js 必须先于 Alpine 执行。
+     Alpine 的 CDN 构建在 document.readyState 非 loading 时立刻启动并求值
+     x-data，而 defer 脚本按文档顺序执行 —— 因此必须先定义组件函数，
+     再启动框架。若调换顺序，会大面积抛 "workspaceApp is not defined"。 -->
+<script defer src="/static/js/plain-text.js"></script>
+<script defer src="/static/js/workspace.js?v=20261109"></script>
+<script defer src="/static/js/vendor/alpine.min.js"></script>
+<script defer src="/static/js/session.js"></script>
+</head>
+<body class="page-body" x-data="workspaceApp()">
+
+  <!-- ═══ 导航（四页同一外壳，逐字一致）═══
+       2026-11-04 修正：此前四页各不相同 —— console 缺「接口文档」、
+       workspace / login 缺 .top-nav-actions 包裹并多一个按钮、home 多「进入控制台」。
+       从首页点进控制台，导航项当场变样，这就是「导航栏没有做继承」。
+       改这里必须四页同改；e2e_ui_consistency 会比对四页的链接集合与顺序。 -->
+  <nav class="top-nav">
+    <a href="/" class="nav-brand">
+      <svg viewBox="0 0 24 24" fill="none"><circle cx="6" cy="18" r="2.8" fill="#211C3A"/><circle cx="12" cy="8" r="3" fill="none" stroke="#211C3A" stroke-width="1.8"/><circle cx="18" cy="16" r="2.4" fill="#211C3A"/><line x1="8.4" y1="16.6" x2="10" y2="10.2" stroke="rgba(33,28,58,.5)" stroke-width="1"/><line x1="14" y1="10.2" x2="16" y2="14.8" stroke="rgba(33,28,58,.5)" stroke-width="1"/></svg>
+      拾光 · 课隙
+    </a>
+    <div class="top-nav-links">
+      <a href="/timetable">我的课表</a>
+      <a href="/console">控制台</a>
+      <a href="/workspace" aria-current="page">工具台</a>
+      <a href="/docs">接口文档</a>
+    </div>
+    <div class="top-nav-actions">
+      <span class="nav-session" data-nav-session></span>
+    </div>
+  </nav>
+
+<main class="page-main page-main--narrow">
+
+  <section class="page-intro">
+    <div class="eyebrow">workspace</div>
+    <h1>学习工具台</h1>
+    <p>给自己出题、问一个问题、看学情、检索课程语料。与「控制台」的分工：控制台负责编排与把关，工具台负责按需直接调用单项能力。</p>
+  </section>
+
+  <section class="panel">
+    <div class="tabs">
+      <button class="tab" :class="tab==='student' ? 'is-active' : ''" @click="tab='student'">我的学习</button>
+      <button class="tab" :class="tab==='analytics' ? 'is-active' : ''" @click="tab='analytics'">学情分析</button>
+      <button class="tab" :class="tab==='rag' ? 'is-active' : ''" @click="tab='rag'">知识库检索</button>
+      <button class="tab" :class="tab==='align' ? 'is-active' : ''" @click="tab='align'">课程对齐</button>
+    </div>
+
+    <!-- ═══ 我的学习（自测练习 / 辅导） ═══ -->
+    <div x-show="tab==='student'" class="panel-body">
+      <div class="form-block">
+        <label class="field" for="s-q">我想问的问题</label>
+        <input class="input" id="s-q" x-model="student.question" placeholder="例如：二叉树中序遍历的非递归怎么实现？">
+      </div>
+      <div class="form-block">
+        <label class="field" for="s-topic">涉及知识点（可选）</label>
+        <input class="input" id="s-topic" x-model="student.topic" placeholder="例如：二叉树">
+      </div>
+      <div class="form-actions" style="margin-top:0">
+        <button class="btn-primary" :disabled="busy" @click="studentTutor()">苏格拉底式辅导</button>
+        <button class="btn-ghost" :disabled="busy" @click="genPractice()">生成自测练习</button>
+        <button class="btn-ghost" :disabled="busy" @click="getLearningPath()">学习路径</button>
+        <button class="btn-ghost" :disabled="busy" @click="getReviewsToday()">今日复习</button>
+      </div>
+
+      <!-- ═══ 学习方案（生成 → 填入我的课表）═══
+           2026-10-25 恢复说明：原面板 UI 在磁盘事故中丢失（所有副本只剩
+           「填入我的课表」按钮块），此处按 workspace.js 的既有状态
+           （plan.goal/goalId/goals/weeks/hoursPerDay/result/preview/applying）
+           与四个方法（genStudyPlan / applyPlanToTimetable /
+           confirmApplyPlan / undoPlanFromTimetable）重建。 -->
+      <div id="s-plan" style="margin-top:1.4rem;border-top:1px solid var(--border);padding-top:1rem">
+        <div class="eyebrow" style="margin-bottom:.5rem">学习方案</div>
+
+        <div class="row row--wrap gap-sm" style="margin-bottom:.6rem" x-show="plan.goals.length">
+          <span class="tiny faint">目标：</span>
+          <template x-for="g in plan.goals" :key="g.id">
+            <button type="button" class="chip tiny"
+                    :class="plan.goalId === g.id ? 'chip--ok' : ''"
+                    @click="pickGoal(g)" x-text="g.name"></button>
+          </template>
+        </div>
+
+        <div class="form-block">
+          <label class="field" for="plan-goal">学习目标（可直接写，也可点上面的候选）</label>
+          <input class="input" id="plan-goal" x-model="plan.goal"
+                 placeholder="例如：数据结构与算法 · 期末达标">
+        </div>
+        <div class="row row--wrap gap-sm">
+          <div class="form-block" style="flex:0 0 8rem">
+            <label class="field" for="plan-weeks">剩余周数</label>
+            <input class="input mono" id="plan-weeks" type="number" min="1" max="30" x-model.number="plan.weeks">
+          </div>
+          <div class="form-block" style="flex:0 0 9rem">
+            <label class="field" for="plan-hours">每日可用学时</label>
+            <input class="input mono" id="plan-hours" type="number" min="1" max="12" step="0.5" x-model.number="plan.hoursPerDay">
+          </div>
+        </div>
+
+        <div class="form-actions" style="margin-top:0">
+          <button class="btn-primary" :disabled="busy" @click="genStudyPlan()">生成学习方案</button>
+          <button class="btn-ghost" :disabled="busy" @click="goRecFromPlan()">看推荐：先动哪一块</button>
+          <span class="tiny faint" x-show="plan.stage" x-text="plan.stage"></span>
+        </div>
+
+        <div class="notice notice--err" style="margin-top:1rem" x-show="plan.err" x-text="plan.err"></div>
+        <div class="notice notice--info" style="margin-top:1rem" x-show="plan.matchNote" x-text="plainText(plan.matchNote)"></div>
+
+        <div class="notice" style="margin-top:1rem" x-show="plan.result">
+          <div class="notice-title">方案结果</div>
+          <div class="row between small"><span class="muted">状态</span>
+            <span class="mono" x-text="plan.result && plan.result.status"></span></div>
+          <div class="row between small" x-show="plan.result && plan.result.summary"><span class="muted">摘要</span>
+            <span class="small pre-wrap" x-text="plainText(plan.result && plan.result.summary)"></span></div>
+          <div class="row between small" x-show="plan.result && plan.result.planned">
+            <span class="muted">排入时段</span>
+            <span class="mono" x-text="(plan.result && plan.result.planned ? plan.result.planned.length : 0) + ' 个'"></span></div>
+          <template x-for="n in ((plan.result && plan.result.notes) || [])" :key="n">
+            <div class="tiny faint pre-wrap" x-text="plainText(n)"></div>
+          </template>
+        </div>
+
+        <div class="row row--wrap gap-sm" style="margin-top:1rem">
+          <button type="button" class="btn-inline" @click="applyPlanToTimetable()"
+                  :disabled="plan.applying || !!planBlockReason()"
+                  x-text="plan.applying ? '正在处理…' : '填入我的课表'"></button>
+          <button type="button" class="btn-inline" @click="undoPlanFromTimetable()"
+                  :disabled="plan.applying || !plan.goal">撤销填入</button>
+          <span class="tiny faint" x-show="!!planBlockReason()" x-text="planBlockReason()"></span>
+          <span class="tiny" x-show="plan.applyMsg" x-text="plainText(plan.applyMsg)"></span>
+        </div>
+
+        <div class="notice" style="margin-top:.6rem" x-show="plan.preview">
+          <div class="notice-title">将写入你的课表（写操作，确认后才生效）</div>
+          <div class="small" x-text="plan.preview && plainText(plan.preview.friendly)"></div>
+          <template x-for="(b, i) in (plan.preview ? plan.preview.blocks : [])" :key="'pb' + i">
+            <div class="tiny mono">
+              周<span x-text="b.week_day"></span> · <span x-text="b.time_slot"></span>
+              · 第<span x-text="b.start_week"></span>-<span x-text="b.end_week"></span>周
+              · <span x-text="b.title"></span>
+            </div>
+          </template>
+          <div class="row gap-sm" style="margin-top:.5rem">
+            <button type="button" class="btn-inline" @click="confirmApplyPlan()">确认填入</button>
+            <button type="button" class="btn-inline" @click="plan.preview = null">取消</button>
+          </div>
+          <div class="tiny faint" style="margin-top:.35rem">
+            写入后可用「撤销填入」整批删除；教务课程不会被改动。
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ 事前预警（P4-6 亮点二）═══
+           2026-10-26 重建：标记在磁盘事故中丢失，而 workspace.js 里的
+           risk 状态与 runForecast / applyReviewsToMastery 一直都在 —— 功能
+           等于「有引擎没仪表盘」，只能靠脚本调接口。
+           这里只**画结果**：来不来得及由服务端判定，界面不自己算。 -->
+      <div style="margin-top:1.4rem;border-top:1px solid var(--border);padding-top:1rem">
+        <div class="eyebrow" style="margin-bottom:.5rem">事前预警</div>
+        <div class="tiny faint" style="margin-bottom:.6rem">
+          按当前学习速度推算「这个目标来不来得及」。没有速度数据时它会如实说算不出，不硬给结论。
+        </div>
+        <div class="row row--wrap gap-sm">
+          <div class="form-block" style="flex:1 1 18rem">
+            <label class="field" for="risk-goal">目标</label>
+            <input class="input" id="risk-goal" x-model="risk.goal"
+                   placeholder="例如：数据结构与算法 · 期末达标">
+          </div>
+          <div class="form-block" style="flex:0 0 8rem">
+            <label class="field" for="risk-weeks">剩余周数</label>
+            <input class="input mono" id="risk-weeks" type="number" min="1" max="30"
+                   x-model.number="risk.weeks">
+          </div>
+          <div class="form-block" style="flex:0 0 10rem">
+            <label class="field" for="risk-hours">每周可学（小时）</label>
+            <input class="input mono" id="risk-hours" type="number" min="1" max="80" step="0.5"
+                   x-model.number="risk.hoursPerWeek" placeholder="仅作兜底">
+          </div>
+        </div>
+        <div class="tiny faint" style="margin-bottom:.6rem">
+          速度按「学习记录 → 复习行为 → 自填」的顺序取，真实行为优先；
+          上面的自填值只在还没有任何行为数据时才用。
+        </div>
+        <div class="form-actions" style="margin-top:0">
+          <button class="btn-primary" :disabled="busy" @click="runForecast()">预测风险</button>
+          <button class="btn-ghost" :disabled="busy" @click="applyReviewsToMastery()">复习结果回写掌握度</button>
+        </div>
+        <div class="notice notice--err" style="margin-top:1rem" x-show="risk.err" x-text="risk.err"></div>
+        <div class="notice notice--ok" style="margin-top:1rem" x-show="risk.masteryMsg"
+             x-text="risk.masteryMsg"></div>
+
+        <div class="notice" style="margin-top:1rem" x-show="risk.result">
+          <div class="row between">
+            <span class="notice-title">结论</span>
+            <span class="chip" id="risk-verdict"
+                  :class="(risk.result && risk.result.verdict) === 'on_track' ? 'chip--ok'
+                        : ((risk.result && risk.result.verdict) === 'at_risk' ? 'chip--err' : 'chip--warn')"
+                  x-text="verdictLabel()"></span>
+          </div>
+          <div class="small pre-wrap" style="margin-top:.4rem"
+               x-text="plainText((risk.result && risk.result.summary) || '')"></div>
+          <div class="row between small" style="margin-top:.5rem"><span class="muted">目标需要</span>
+            <span class="mono"
+                  x-text="(risk.result && risk.result.hours_needed != null ? risk.result.hours_needed : '—') + ' 小时'"></span></div>
+          <div class="row between small"><span class="muted">排程上限</span>
+            <span class="mono"
+                  x-text="(risk.result && risk.result.hours_available != null ? risk.result.hours_available : '—') + ' 小时'"></span></div>
+          <div class="row between small" x-show="risk.result && risk.result.speed && risk.result.speed.source !== 'none'">
+            <span class="muted">按当前速度可学</span>
+            <span class="mono"
+                  x-text="(risk.result && risk.result.hours_can_do != null ? risk.result.hours_can_do : '—') + ' 小时'"></span></div>
+          <div class="tiny faint" x-show="risk.result && risk.result.shortfall_hours"
+               style="margin:.2rem 0 .1rem">缺口 = 需要 − min(排程上限, 按当前速度可学)</div>
+          <div class="row between small" x-show="risk.result && risk.result.shortfall_hours"><span class="muted">缺口</span>
+            <span class="mono"
+                  x-text="(risk.result && risk.result.shortfall_hours) + ' 小时'"></span></div>
+          <div class="row between small" x-show="risk.result && risk.result.speed"><span class="muted">速度来源</span>
+            <span class="small"
+                  x-text="(risk.result && risk.result.speed && risk.result.speed.confidence)
+                         ? (risk.result.speed.confidence + ' / ' + (risk.result.speed.source || '—'))
+                         : '无可用数据'"></span></div>
+          <!-- 连续保留率 R(t)：与「速度」相互独立的另一维度，算不出速度时它照样成立 -->
+          <div x-show="risk.result && risk.result.retention && risk.result.retention.count"
+               style="margin-top:.7rem;padding-top:.5rem;border-top:1px solid var(--border)">
+            <div class="row between small">
+              <span class="notice-title">连续保留率 R(t)</span>
+              <span class="tiny faint"
+                    x-text="(risk.result && risk.result.retention && risk.result.retention.formula) || ''"></span>
+            </div>
+            <div class="row between small" style="margin-top:.3rem"><span class="muted">均值</span>
+              <span class="mono" x-text="(risk.result && risk.result.retention && risk.result.retention.mean_retention) ?? '—'"></span></div>
+            <div class="row between small"><span class="muted">最低</span>
+              <span class="mono" x-text="(risk.result && risk.result.retention && risk.result.retention.min_retention) ?? '—'"></span></div>
+            <div class="row between small"><span class="muted">有遗忘风险</span>
+              <span class="mono"
+                    x-text="(risk.result && risk.result.retention && risk.result.retention.at_risk) + ' 个（R &lt; '
+                           + ((risk.result && risk.result.retention && risk.result.retention.at_risk_threshold) ?? '—') + '）'"></span></div>
+            <div class="row between small" x-show="risk.result && risk.result.retention && risk.result.retention.next_due_days != null">
+              <span class="muted">最近到期</span>
+              <!-- 负数表示已经跌破目标保留率（逾期），不能拼成「-7.84 天后」 -->
+              <span class="mono"
+                    x-text="(risk.result && risk.result.retention && risk.result.retention.next_due_days) > 0
+                           ? ((risk.result && risk.result.retention && risk.result.retention.next_due_days) + ' 天后')
+                           : ('已逾期 ' + Math.abs((risk.result && risk.result.retention && risk.result.retention.next_due_days)) + ' 天')"></span></div>
+            <template x-for="p in ((risk.result && risk.result.retention && risk.result.retention.points) || []).slice(0, 6)"
+                      :key="'rp' + p.node_id">
+              <div class="row between tiny" style="padding:.15rem 0;border-top:1px dashed var(--border)">
+                <span x-text="p.node_name"></span>
+                <span class="mono">
+                  <span x-text="'R=' + p.retention"></span>
+                  <span class="faint" x-text="' S=' + p.stability_days + ' 天 · 已过 ' + p.elapsed_days + ' 天'"></span>
+                </span>
+              </div>
+            </template>
+            <div class="tiny faint" x-show="risk.result && risk.result.retention && risk.result.retention.truncated"
+                 x-text="'另有 ' + (risk.result && risk.result.retention && risk.result.retention.truncated) + ' 个知识点未展开'"></div>
+            <div class="tiny faint pre-wrap" style="margin-top:.2rem"
+                 x-text="plainText((risk.result && risk.result.retention && risk.result.retention.note) || '')"></div>
+          </div>
+          <!-- 末尾只列**不属于上面任何分区**的说明；含「度量」的那条已在上方 R(t) 区块内展示 -->
+          <template x-for="n in (((risk.result && risk.result.notes) || []).filter(v => !/度量/.test(v)))" :key="'rn' + n">
+            <div class="tiny faint pre-wrap" x-text="plainText(n)"></div>
+          </template>
+          <div class="row gap-sm" style="margin-top:.5rem">
+            <button type="button" class="btn-inline" @click="risk.showTrace = !risk.showTrace"
+                    x-text="risk.showTrace ? '收起依据' : '看依据'"></button>
+          </div>
+          <div x-show="risk.showTrace" style="margin-top:.4rem">
+            <template x-for="t in ((risk.result && risk.result.trace) || [])" :key="'rt' + t['项']">
+              <div class="tiny" style="padding:.3rem 0;border-top:1px solid var(--border)">
+                <span x-text="t['项']"></span>
+                <span class="mono"> = </span>
+                <span class="mono" x-text="t['值']"></span>
+                <div class="faint pre-wrap" x-text="plainText(t['来源'] || '')"></div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ 学习计时与成绩录入（P4-6）═══
+           计时**时长由服务端算**（前端上报会被随手写 600 分钟），
+           结束还要交一点学习产物（少于 10 字不计入）——
+           两条规则都在服务端，界面只负责如实提交和如实显示。 -->
+      <div style="margin-top:1.4rem;border-top:1px solid var(--border);padding-top:1rem">
+        <div class="eyebrow" style="margin-bottom:.5rem">学习计时</div>
+        <div class="tiny faint" style="margin-bottom:.6rem">
+          时长由服务端计时。结束时要写两句学习产物（少于服务端门槛的字数不计入时长）。
+        </div>
+
+        <div class="row row--wrap gap-sm">
+          <div class="form-block" style="flex:1 1 20rem">
+            <label class="field" for="track-node">在学的知识点</label>
+            <input class="input" id="track-node" list="kg-points" x-model="track.nodeId"
+                   placeholder="输入知识点名称，如 二叉树">
+            <datalist id="kg-points">
+              <template x-for="p in track.points" :key="'kp' + p.id">
+                <option :value="p.name"></option>
+              </template>
+            </datalist>
+          </div>
+          <div class="form-block" style="flex:0 0 9rem">
+            <label class="field" for="track-plan">计划（分钟）</label>
+            <input class="input mono" id="track-plan" type="number" min="1" max="180"
+                   x-model.number="track.plannedMinutes" placeholder="可不填">
+          </div>
+        </div>
+
+        <div class="form-actions" style="margin-top:0">
+          <button class="btn-primary" :disabled="busy || !!track.pending" @click="startStudy()">开始计时</button>
+          <button class="btn-ghost" :disabled="busy || !track.pending" @click="finishStudy()">结束并记录</button>
+          <button class="btn-ghost" :disabled="busy || !track.pending" @click="cancelStudy()">放弃</button>
+        </div>
+
+        <div class="notice" style="margin-top:1rem" x-show="track.pending">
+          <div class="row between">
+            <span class="notice-title">计时中</span>
+            <span class="mono small">
+              <span x-text="elapsedMinutes()"></span> 分钟
+              <!-- 「计划」是学生自己声明的时长；「门槛」是服务端按知识点学时
+                   推导的最小可信时长。两者含义不同，不能共用同一个数。 -->
+              <template x-if="track.guard && track.guard.planned_minutes">
+                <span class="faint"> / 计划 <span x-text="track.guard.planned_minutes"></span> 分钟</span>
+              </template>
+              <template x-if="track.guard && !track.guard.planned_minutes && track.guard.required_minutes">
+                <span class="faint"> / 门槛 <span x-text="track.guard.required_minutes"></span> 分钟</span>
+              </template>
+            </span>
+          </div>
+          <div x-show="track.guard && track.guard.required_minutes"
+               style="margin-top:.45rem;height:.4rem;border-radius:999px;background:var(--bg-2);border:1px solid var(--border)">
+            <div :style="'height:100%;border-radius:999px;background:var(--accent-deep);width:' + trackPct() + '%'"></div>
+          </div>
+          <div class="tiny faint" style="margin-top:.4rem">
+            进度条按计入门槛显示（到 100% 只代表够时长）；是否计入由服务端在结束时判定。
+          </div>
+        </div>
+
+        <div class="form-block" style="margin-top:.8rem" x-show="track.pending">
+          <label class="field" for="track-content">学习产物（笔记 / 练习记录）</label>
+          <textarea class="input" id="track-content" rows="3" x-model="track.content"
+                    placeholder="写下这次学了什么、卡在哪。至少要几个字才算数。"></textarea>
+          <div class="tiny faint">
+            至少 <span x-text="(track.guard && track.guard.min_content_chars) || 10"></span> 个字符；
+            单次最长计入 <span x-text="(track.guard && track.guard.max_session_minutes) || 180"></span> 分钟、
+            单日 <span x-text="(track.guard && track.guard.daily_cap_minutes) || 480"></span> 分钟。
+          </div>
+        </div>
+
+        <div class="notice notice--err" style="margin-top:1rem" x-show="track.err" x-text="track.err"></div>
+        <div class="notice" style="margin-top:1rem" x-show="track.msg"
+             :class="track.level === 'content' || track.level === 'expired' ? 'notice--err' : 'notice--ok'">
+          <span x-text="track.msg"></span>
+        </div>
+        <div class="notice" style="margin-top:.6rem" x-show="track.result && track.result.session && track.result.session.minutes != null">
+          <div class="row between small"><span class="muted">本次计入</span>
+            <span class="mono" x-text="((track.result && track.result.session && track.result.session.minutes) || 0) + ' 分钟'"></span></div>
+          <!-- 截断信息在本次结算的 verdict 里（会话行只记入账值），
+               以前读 session.capped 永远取不到，界面会出现「实际上限 0 分钟（）」 -->
+          <div class="row between small" x-show="track.result && track.result.verdict && track.result.verdict.capped">
+            <span class="muted">实际上限</span>
+            <span class="small"
+                  x-text="((track.result && track.result.verdict && track.result.verdict.elapsed_minutes) || 0)
+                          + ' 分钟实际停留（已按单日/跨度上限截断）'"></span>
+          </div>
+        </div>
+
+        <!-- 成绩录入：发的是 {items:[{label, score, source}]}，服务端按名字解析知识点 -->
+        <div style="margin-top:1.2rem;border-top:1px solid var(--border);padding-top:.9rem">
+          <div class="eyebrow" style="margin-bottom:.5rem">成绩录入</div>
+          <div class="tiny faint" style="margin-bottom:.6rem">
+            填写知识点与得分，按「指数滑动」回写掌握度：一次失手不会把「已掌握」打成「没学过」。
+            名字对不上图谱的条目不会被写入，会单独列出来。
+          </div>
+          <div class="row row--wrap gap-sm">
+            <div class="form-block" style="flex:1 1 16rem">
+              <label class="field" for="entry-label">知识点</label>
+              <input class="input" id="entry-label" list="kg-points" x-model="track.label"
+                     placeholder="如 二叉树">
+            </div>
+            <div class="form-block" style="flex:0 0 7rem">
+              <label class="field" for="entry-score">得分（0-100）</label>
+              <input class="input mono" id="entry-score" type="number" min="0" max="100" step="1"
+                     x-model.number="track.score" placeholder="85">
+            </div>
+            <div class="form-block" style="flex:0 0 8rem">
+              <label class="field" for="entry-source">来源</label>
+              <select class="input" id="entry-source" x-model="track.source">
+                <option value="practice">练习</option>
+                <option value="homework">作业</option>
+                <option value="quiz">测验</option>
+                <option value="self_report">自评</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-actions" style="margin-top:0">
+            <button class="btn-primary" :disabled="busy" @click="entryEvidence()">录入</button>
+          </div>
+          <div class="notice notice--err" style="margin-top:.8rem" x-show="entry.err" x-text="entry.err"></div>
+          <div class="notice notice--ok" style="margin-top:.8rem" x-show="track.entryMsg"
+               x-text="track.entryMsg"></div>
+          <div x-show="track.changes.length" style="margin-top:.6rem">
+            <template x-for="c in track.changes" :key="'ch' + c.node_id">
+              <div class="row between small" style="padding:.4rem 0;border-top:1px solid var(--border)">
+                <span x-text="c.node_name"></span>
+                <span class="mono faint"
+                      x-text="Math.round(c.before * 100) + '% → ' + Math.round(c.after * 100) + '%'"></span>
+              </div>
+            </template>
+          </div>
+          <div x-show="track.unmatched.length" style="margin-top:.6rem">
+            <div class="tiny faint">这些没对上知识图谱（未写入）：</div>
+            <template x-for="u in track.unmatched" :key="'um' + u.label">
+              <div class="tiny" style="padding:.25rem 0">
+                <span x-text="u.label"></span>
+                <span class="faint" x-show="u.suggest" x-text="'（最接近：' + u.suggest + '）'"></span>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ 学习推荐（P5 学习单元 + P6 学习方法）═══
+           每条推荐都带三段式依据（缺口命中 / 匹配度 / 结论），
+           「看依据」展开的是服务端算出来的原始字段，界面不加工。
+           id="a-rec" 是「从学习方案跳过来」的滚动锚点（goRecFromPlan）。 -->
+      <div id="a-rec" style="margin-top:1.4rem;border-top:1px solid var(--border);padding-top:1rem">
+        <div class="eyebrow" style="margin-bottom:.5rem">学习推荐</div>
+        <div class="tiny faint" style="margin-bottom:.6rem">
+          按目标缺口排出「先学哪几章、用什么方法」。与「学习方案」用同一套参数，跨页跳转时会自动对齐。
+        </div>
+        <div class="row row--wrap gap-sm">
+          <div class="form-block" style="flex:1 1 18rem">
+            <label class="field" for="rec-goal">目标</label>
+            <input class="input" id="rec-goal" x-model="rec.goal"
+                   placeholder="例如：期末把操作系统和算法过了">
+          </div>
+          <div class="form-block" style="flex:0 0 8rem">
+            <label class="field" for="rec-weeks">剩余周数</label>
+            <input class="input mono" id="rec-weeks" type="number" min="1" max="30"
+                   x-model.number="rec.weeks">
+          </div>
+          <div class="form-block" style="flex:0 0 9rem">
+            <label class="field" for="rec-hours">每日可用学时</label>
+            <input class="input mono" id="rec-hours" type="number" min="1" max="12" step="0.5"
+                   x-model.number="rec.hoursPerDay">
+          </div>
+        </div>
+        <div class="form-actions" style="margin-top:0">
+          <button class="btn-primary" :disabled="busy" @click="genRecommendations()">生成推荐</button>
+          <button class="btn-ghost" :disabled="busy" @click="goPlanFromRec()">用它生成学习方案</button>
+        </div>
+        <div class="notice notice--err" style="margin-top:1rem" x-show="rec.err" x-text="rec.err"></div>
+
+        <div x-show="rec.result">
+          <div class="row row--wrap gap-sm" style="margin-top:1rem">
+            <span class="chip tiny">学习单元
+              <span class="mono" x-text="(rec.result && rec.result.total != null) ? rec.result.total : '—'"></span></span>
+            <span class="chip tiny chip--ok">现在能开始
+              <span class="mono" x-text="(rec.result && rec.result.ready_count != null) ? rec.result.ready_count : '—'"></span></span>
+            <span class="chip tiny chip--warn">要先补前置
+              <span class="mono" x-text="(rec.result && rec.result.blocked_count != null) ? rec.result.blocked_count : '—'"></span></span>
+          </div>
+          <div class="tiny faint pre-wrap" style="margin-top:.4rem"
+               x-text="plainText((rec.result && rec.result.summary) || '')"></div>
+
+          <template x-for="(u, i) in ((rec.result && rec.result.units) || [])" :key="'u' + i">
+            <div class="notice" style="margin-top:.8rem">
+              <div class="row between">
+                <span class="notice-title" x-text="u.unit.chapter"></span>
+                <span class="chip tiny" :class="u.unit.ready ? 'chip--ok' : 'chip--warn'"
+                      x-text="u.unit.ready ? '前置已就绪' : ('缺 ' + u.unit.missing_node_count + ' 个前置')"></span>
+              </div>
+              <div class="row row--wrap gap-sm" style="margin-top:.35rem">
+                <span class="chip tiny" x-text="u.unit.node_count + ' 个知识点'"></span>
+                <span class="chip tiny" x-text="'约 ' + u.unit.total_minutes + ' 分钟'"></span>
+                <span class="chip tiny" x-text="'难度 ' + u.unit.avg_difficulty"></span>
+                <span class="chip tiny" x-show="u.plan_position && u.plan_position.scheduled"
+                      x-text="u.plan_position.message"></span>
+              </div>
+              <div class="tiny faint pre-wrap" style="margin-top:.4rem" x-text="recCourses(u.unit)"></div>
+
+              <template x-for="m in (u.methods || [])" :key="'m' + i + m.method_id">
+                <div style="margin-top:.55rem;padding-top:.5rem;border-top:1px solid var(--border)">
+                  <div class="small" x-text="m.name"></div>
+                  <div class="tiny faint pre-wrap" x-text="plainText(m.why || '')"></div>
+                  <template x-for="(s, si) in (m.steps || [])" :key="'s' + i + m.method_id + si">
+                    <div class="tiny">
+                      <span class="faint" x-text="(si + 1) + '. '"></span>
+                      <span x-text="s"></span>
+                    </div>
+                  </template>
+                </div>
+              </template>
+
+              <div class="row gap-sm" style="margin-top:.5rem">
+                <button type="button" class="btn-inline" @click="recToggle(i)"
+                        x-text="rec.open[i] ? '收起依据' : '看依据'"></button>
+              </div>
+              <div x-show="rec.open[i]" class="tiny" style="margin-top:.4rem">
+                <div class="pre-wrap" x-text="plainText((u.evidence && u.evidence['结论']) || '')"></div>
+                <div class="faint" style="margin-top:.3rem">
+                  前置是否就绪：<span x-text="(u.evidence && u.evidence['匹配度'] && u.evidence['匹配度']['前置是否就绪']) ? '是' : '否'"></span>
+                  · 未就绪前置 <span x-text="(u.evidence && u.evidence['匹配度'] && u.evidence['匹配度']['未就绪的前置数']) || 0"></span> 个
+                  · 规模 <span x-text="(u.evidence && u.evidence['匹配度'] && u.evidence['匹配度']['规模']) || '—'"></span>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <div class="notice notice--err" style="margin-top:1rem" x-show="student.err" x-text="student.err"></div>
+      <div class="notice notice--info" style="margin-top:1rem" x-show="student.reply">
+        <div class="notice-title">辅导回复</div>
+        <div class="notice-body pre-wrap small" x-text="plainText(student.reply)"></div>
+      </div>
+
+      <div style="margin-top:1.1rem" x-show="student.reviews.length">
+        <div class="eyebrow" style="margin-bottom:.5rem">艾宾浩斯待复习队列</div>
+        <template x-for="r in student.reviews" :key="r.node_name">
+          <div class="row between" style="padding:.5rem 0;border-top:1px solid var(--border)">
+            <span class="small" x-text="r.node_name"></span>
+            <span class="chip" :class="r.days_overdue > 0 ? 'chip--err' : 'chip--ok'" x-text="r.urgency"></span>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <!-- ═══ 学情分析 ═══ -->
+    <div x-show="tab==='analytics'" class="panel-body">
+      <div class="form-block">
+        <label class="field" for="a-scores">多学科成绩 —— 数字表示「得分」，也可用对象补充作业均分、班级排名</label>
+        <textarea class="input mono small" id="a-scores" rows="3" x-model="analytics.scores"></textarea>
+        <div class="tiny faint" style="margin-top:.35rem">
+          示例：{"数据结构": 92, "计算机组成": 58, "操作系统": {"score": 85, "homework_avg": 88, "rank": 6, "total": 40}}
+        </div>
+      </div>
+
+      <div class="form-actions" style="margin-top:0">
+        <button class="btn-primary" :disabled="busy" @click="biasCheck()">偏科检测</button>
+        <button class="btn-ghost" :disabled="busy" @click="paceCheck()">节奏检查</button>
+      </div>
+
+      <div class="notice notice--err" style="margin-top:1rem" x-show="analytics.err" x-text="analytics.err"></div>
+
+      <div class="grid-2" style="margin-top:1rem">
+        <div class="notice" :class="analytics.bias ? (analytics.bias.biased_subjects.length ? 'notice--warn' : 'notice--ok') : ''" x-show="analytics.bias">
+          <div class="notice-title">偏科检测</div>
+          <template x-if="analytics.bias">
+            <div class="stack gap-sm small">
+              <div class="row between"><span class="muted">均分</span><span class="mono" x-text="analytics.bias.overall_avg"></span></div>
+              <div class="row between"><span class="muted">标准差</span><span class="mono" x-text="analytics.bias.score_std"></span></div>
+              <div class="row between"><span class="muted">偏科阈值</span><span class="mono" x-text="analytics.bias.bias_threshold"></span></div>
+              <div class="row between">
+                <span class="muted">偏科科目</span>
+                <span class="mono" x-text="analytics.bias.biased_subjects.length ? analytics.bias.biased_subjects.join('、') : '无'"></span>
+              </div>
+              <div class="row between"><span class="muted">样本科目数</span><span class="mono" x-text="analytics.bias.subjects.length"></span></div>
+            </div>
+          </template>
+        </div>
+
+        <div class="notice" :class="analytics.pace ? (analytics.pace.urgency_level === 'on_track' ? 'notice--ok' : 'notice--warn') : ''" x-show="analytics.pace">
+          <div class="notice-title">节奏检查</div>
+          <template x-if="analytics.pace">
+            <div class="stack gap-sm small">
+              <div class="row between"><span class="muted">课程进度</span><span class="mono" x-text="'第 ' + analytics.pace.course_week + ' 周'"></span></div>
+              <div class="row between"><span class="muted">学生有效进度</span><span class="mono" x-text="'第 ' + analytics.pace.student_effective_week + ' 周'"></span></div>
+              <div class="row between"><span class="muted">落后</span><span class="mono" x-text="analytics.pace.gap_weeks + ' 周'"></span></div>
+              <div class="row between"><span class="muted">紧迫度</span><span class="mono" x-text="analytics.pace.urgency_level"></span></div>
+              <div class="pre-wrap muted" x-text="plainText(analytics.pace.message)"></div>
+              <template x-if="analytics.pace.catch_up_plan && analytics.pace.catch_up_plan.length">
+                <div class="pre-wrap" x-text="plainText('追赶计划：' + analytics.pace.catch_up_plan.join('；'))"></div>
+              </template>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 知识库检索 ═══ -->
+    <div x-show="tab==='rag'" class="panel-body">
+      <div class="row">
+        <input class="input grow" id="rag-q" x-model="rag.query" placeholder="输入检索词，例如：二叉树遍历"
+               aria-label="知识库检索词" @keydown.enter="ragSearch()">
+        <button class="btn-primary" :disabled="busy" @click="ragSearch()">检索</button>
+      </div>
+      <div class="row row--wrap gap-sm" style="margin-top:.6rem">
+        <span class="chip tiny">语料块 <span class="mono" x-text="rag.stats.total_documents ?? '—'"></span></span>
+        <!-- 2026-11-09：原先是写死的「离线降级可用」。RAG 已换成 bge-small-zh（ONNX 语义），
+             写死标签会让界面长期撒谎 —— 现在绑 stats（失败显示 '—'，不猜）。 -->
+        <span class="chip tiny">嵌入方式
+          <span class="mono" x-text="rag.stats.embedding
+                ? (rag.stats.semantic ? '语义 · ' + (rag.stats.dimension || '?') + ' 维'
+                                      : '离线哈希 · 仅词面匹配')
+                : '—'"></span></span>
+      </div>
+
+      <div class="notice notice--err" style="margin-top:1rem" x-show="rag.err" x-text="rag.err"></div>
+      <div class="stack gap" id="rag-results" style="margin-top:1rem">
+        <template x-for="(r, i) in rag.results" :key="i">
+          <div class="rag-hit" style="border-top:1px solid var(--border);padding-top:.7rem">
+            <div class="row between gap">
+              <span class="tiny faint mono" x-text="r.metadata && r.metadata.source"></span>
+              <span class="chip tiny mono" x-text="'距离 ' + (r.distance !== undefined ? r.distance.toFixed(3) : '—')"></span>
+            </div>
+            <div class="pre-wrap small" style="margin-top:.35rem" x-text="plainText(r.content)"></div>
+          </div>
+        </template>
+        <div class="empty" x-show="rag.searched && !rag.results.length">未命中任何语料块，换一个检索词试试。</div>
+      </div>
+    </div>
+
+    <!-- ═══ 课程对齐（课表为主 · 学习通为辅）═══
+         2026-10-26 恢复说明：与「学习方案」同一次磁盘事故，本面板 UI 丢失，
+         而 workspace.js 的 align 状态与全部方法（runAlign / prepareSave /
+         commitSave / pickCreate / commitCreate / fuzzyOptions / pickedCount）
+         都还在。此处按 JS 契约重建，数据形状取 /api/courses/align 的
+         ok + sections（四段）+ timetable_courses —— 那是界面与 e2e 的共同契约。 -->
+    <div x-show="tab==='align'" class="panel-body">
+      <p class="small muted">
+        用学习通课程核对「这门课是不是同一门」。对齐**不会改动你的课表内容** ——
+        只建立「课表课程 ↔ 学习通课程」的关联，之后智能体才能按课程抓作业。
+      </p>
+
+      <div class="form-actions" style="margin-top:.8rem">
+        <button class="btn-primary" :disabled="busy" @click="runAlign(false)">开始对齐</button>
+        <button class="btn-ghost" :disabled="busy" @click="runAlign(true)">重新抓取学习通</button>
+        <span class="tiny faint" x-show="align.stage" x-text="align.stage"></span>
+      </div>
+
+      <div class="notice notice--err" style="margin-top:1rem" x-show="align.err" x-text="align.err"></div>
+      <div class="notice notice--ok" style="margin-top:1rem" x-show="align.savedMsg" x-text="align.savedMsg"></div>
+      <div class="notice notice--err" style="margin-top:1rem" x-show="align.createMsg" x-text="align.createMsg"></div>
+
+      <div x-show="align.result">
+        <div class="row row--wrap gap-sm" style="margin-top:1rem">
+          <span class="chip tiny">基准学期
+            <span class="mono" x-text="(align.result && align.result.semester) || '未指定'"></span></span>
+          <span class="chip tiny">课表课程
+            <span class="mono" x-text="align.result && align.result.timetable_course_count != null ? align.result.timetable_course_count : '—'"></span></span>
+          <span class="chip tiny">学习通
+            <span class="mono" x-text="align.result && align.result.counts ? align.result.counts.chaoxing_total : '—'"></span></span>
+          <span class="chip tiny" x-text="'当前勾选 ' + pickedCount() + ' 门'"></span>
+        </div>
+        <div class="tiny faint pre-wrap" style="margin-top:.4rem"
+             x-text="plainText((align.result && align.result.summary) || '')"></div>
+
+        <!-- ① 已确认：名称完全一致，默认勾选 -->
+        <div style="margin-top:1.2rem;border-top:1px solid var(--border);padding-top:.9rem">
+          <div class="eyebrow" style="margin-bottom:.5rem">① 已确认</div>
+          <div class="tiny faint"
+               x-show="!((align.result && align.result.sections && align.result.sections.confirmed) || []).length">
+            没有名称完全一致的课程。
+          </div>
+          <template x-for="row in ((align.result && align.result.sections && align.result.sections.confirmed) || [])"
+                    :key="'c' + row.course_id">
+            <div class="row between" style="padding:.55rem 0;border-top:1px solid var(--border);gap:.8rem;align-items:flex-start">
+              <label class="row gap-sm" style="align-items:flex-start;gap:.5rem">
+                <input type="checkbox" style="margin-top:.3rem"
+                       :checked="align.checked[row.matched_name] === true"
+                       @change="align.checked[row.matched_name] = $event.target.checked">
+                <span class="stack" style="gap:.15rem">
+                  <span class="small" x-text="row.name"></span>
+                  <span class="tiny faint" x-text="'对应课表课程：' + (row.matched_name || '—')"></span>
+                  <span class="tiny faint pre-wrap" x-text="plainText(row.reason || '')"></span>
+                </span>
+              </label>
+              <span class="stack" style="gap:.15rem;align-items:flex-end">
+                <span class="chip tiny" :class="row.linked ? 'chip--ok' : ''"
+                      x-text="row.linked ? '已关联' : '未关联'"></span>
+                <span class="tiny faint" x-show="row.linked_at"
+                      x-text="'上次关联 ' + String(row.linked_at || '').replace('T', ' ').slice(0, 16)"></span>
+              </span>
+            </div>
+          </template>
+        </div>
+
+        <!-- ② 待确认：名称相似或同名多条 —— 交学生判断 -->
+        <div style="margin-top:1.2rem;border-top:1px solid var(--border);padding-top:.9rem">
+          <div class="eyebrow" style="margin-bottom:.5rem">② 待确认</div>
+          <div class="tiny faint"
+               x-show="!((align.result && align.result.sections && align.result.sections.fuzzy) || []).length">
+            没有需要人工判断的课程。
+          </div>
+          <template x-for="row in ((align.result && align.result.sections && align.result.sections.fuzzy) || [])"
+                    :key="'f' + row.course_id">
+            <div class="row between" style="padding:.55rem 0;border-top:1px solid var(--border);gap:.8rem;align-items:flex-start">
+              <span class="stack" style="gap:.15rem">
+                <span class="small" x-text="row.name"></span>
+                <span class="tiny faint pre-wrap" x-text="plainText(row.reason || '')"></span>
+              </span>
+              <select class="input" style="max-width:16rem"
+                      :value="align.choices[row.course_id] || ''"
+                      @change="align.choices[row.course_id] = $event.target.value">
+                <option value="">不对应课表里的课</option>
+                <template x-for="opt in fuzzyOptions(row)" :key="row.course_id + '|' + opt.name">
+                  <option :value="opt.name" x-text="opt.hint ? (opt.name + '（' + opt.hint + '）') : opt.name"></option>
+                </template>
+              </select>
+            </div>
+          </template>
+        </div>
+
+        <!-- ③ 不在课表：可一键建课（只建课程卡，不含时间） -->
+        <div style="margin-top:1.2rem;border-top:1px solid var(--border);padding-top:.9rem">
+          <div class="eyebrow" style="margin-bottom:.5rem">③ 不在课表</div>
+          <div class="tiny faint"
+               x-show="!((align.result && align.result.sections && align.result.sections.unrelated) || []).length">
+            学习通课程都能在课表里找到对应。
+          </div>
+          <template x-for="row in ((align.result && align.result.sections && align.result.sections.unrelated) || [])"
+                    :key="'u' + row.course_id">
+            <div class="row between" style="padding:.55rem 0;border-top:1px solid var(--border);gap:.8rem;align-items:flex-start">
+              <span class="stack" style="gap:.15rem">
+                <span class="small" x-text="row.name"></span>
+                <span class="tiny faint pre-wrap" x-text="plainText(row.reason || '')"></span>
+              </span>
+              <button type="button" class="btn-inline"
+                      x-text="isPickedForCreate(row.name) ? '取消' : '建课'"
+                      @click="pickCreate(row)"></button>
+            </div>
+          </template>
+
+          <div class="notice" style="margin-top:.8rem" x-show="align.createList.length">
+            <div class="notice-title">将在课表里建这些课程卡（只写课程名与教师，不含上课时间）</div>
+            <template x-for="c in align.createList" :key="'k' + c.course_name">
+              <div class="tiny mono" x-text="c.course_name + (c.teacher ? '｜' + c.teacher : '')"></div>
+            </template>
+            <div class="row gap-sm" style="margin-top:.5rem">
+              <button type="button" class="btn-inline" @click="commitCreate()">确认建课</button>
+              <button type="button" class="btn-inline" @click="align.createList = []">取消</button>
+            </div>
+            <div class="tiny faint" style="margin-top:.35rem">
+              建好的课会出现在课表「待排课」里，补上星期与节次后才进周视图。
+            </div>
+          </div>
+        </div>
+
+        <!-- ④ 课表独有：只作提示，不参与勾选 -->
+        <div style="margin-top:1.2rem;border-top:1px solid var(--border);padding-top:.9rem"
+             x-show="((align.result && align.result.sections && align.result.sections.timetable_only) || []).length">
+          <div class="eyebrow" style="margin-bottom:.5rem">④ 课表独有</div>
+          <div class="tiny faint">这些课在学习通里找不到对应，无法导入，只作提示。</div>
+          <template x-for="row in ((align.result && align.result.sections && align.result.sections.timetable_only) || [])"
+                    :key="'t' + (row.course_name || row.name)">
+            <div class="row between" style="padding:.4rem 0;border-top:1px solid var(--border)">
+              <span class="small" x-text="row.course_name || row.name"></span>
+              <span class="tiny faint mono" x-text="row.teacher || '—'"></span>
+            </div>
+          </template>
+        </div>
+
+        <div class="form-actions" style="margin-top:1.2rem">
+          <button class="btn-primary" :disabled="busy" @click="prepareSave()">建立关联</button>
+          <span class="tiny faint">两步写入：先核对，再确认 —— 不会直接改你的数据。</span>
+        </div>
+
+        <div class="notice" style="margin-top:.8rem" x-show="align.confirming.length">
+          <div class="notice-title">请核对这次关联</div>
+          <template x-for="l in align.confirming" :key="'l' + l.chaoxing_course_id">
+            <div class="tiny mono"
+                 x-text="l.timetable_course_name + ' ← ' + (l.chaoxing_name || '')"></div>
+          </template>
+          <div class="row gap-sm" style="margin-top:.5rem">
+            <button type="button" class="btn-inline" @click="commitSave()">确认建立</button>
+            <button type="button" class="btn-inline" @click="align.confirming = []">取消</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="container">
+    <span>拾光 · 课隙 &mdash; 学业求解智能体</span>
+    <span class="foot-note">[ 把时间，还给自己 ]</span>
+  </div>
+</footer>
+
+</body>
+</html>

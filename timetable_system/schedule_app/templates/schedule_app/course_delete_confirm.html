@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}删除课程{% endblock %}
+
+{% block content %}
+{% comment %}
+结构照原版（_recover/orig_src/.../course_delete_confirm.html）。图标色改走 --danger token。
+与「移出课表」的区别必须在页面上说清：移出只解除自己的选课，删除会连别人的选课一起删。
+{% endcomment %}
+<div class="mx-auto" style="max-width: 500px;">
+  <div class="card text-center">
+    <div class="card-body p-5">
+      <div class="mb-3">
+        <span class="confirm-icon" aria-hidden="true">
+          <svg class="ic" width="26" height="26"><use href="#i-alert-circle"></use></svg>
+        </span>
+      </div>
+      <h5 class="mb-2">确认删除课程</h5>
+      <p class="mb-2">确定删除课程 <strong>{{ course.course_name }}</strong>？</p>
+      <p class="mb-0 small" style="color: var(--text-secondary);">
+        {{ course.teacher|default:"—" }} · {{ course.classroom|default:"—" }} · {{ course.weekday_name }} {{ course.time_slot|default:"待排" }}
+      </p>
+      <p class="mt-2 mb-0 small" style="color: var(--danger);">
+        这会连同<b>所有同学</b>对这门课的选课记录一起删除，不可恢复。
+      </p>
+
+      <form method="post" class="mt-4 d-flex justify-content-center gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger px-4">确认删除</button>
+        <a href="{% url 'course_list' %}" class="btn btn-outline-secondary px-4">取消</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

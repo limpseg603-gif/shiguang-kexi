@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{# 403：结构与 404 同源，见 404.html 顶部注释。权限不足时最可能的动作是「换个身份重进」。 #}
+{% block title %}没有权限{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 520px;">
+  <div class="card text-center">
+    <div class="card-body p-5">
+      <div class="mb-3">
+        <span class="confirm-icon confirm-icon--muted" aria-hidden="true">
+          <svg class="ic" width="26" height="26" focusable="false"><use href="#i-shield"></use></svg>
+        </span>
+      </div>
+      <p class="error-code mb-1">403</p>
+      <h5 class="mb-2">没有权限</h5>
+      <p class="mb-4" style="color: var(--text-secondary);">
+        这个页面需要另一个身份才能打开。刚切换过账号的话，重新登录一次即可。
+      </p>
+      <div class="d-flex justify-content-center gap-2 flex-wrap">
+        <a href="{% url 'login' %}" class="btn btn-primary px-4">重新登录</a>
+        <a href="{% url 'index' %}" class="btn btn-outline-secondary px-4">回到首页</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

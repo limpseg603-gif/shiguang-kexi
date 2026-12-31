@@ -1,0 +1,188 @@
+// =========================================================
+// 课表侧设计变量（两套主题，全部从共享调色板派生）
+// ---------------------------------------------------------
+// 2026-11-04 第九版：此前这些值在 `base.css` 里手写了两大段（浅色 40 个 +
+// 深色 40 个），而前端四页在 `lumiclay.css` 里另写一遍。同一个「画布」在
+// 课表是 #F4F2ED、在前端是 #F2EFE9 —— 差 2 个色阶，肉眼在切页面时能感觉到，
+// 但没有任何门禁会报警（两个文件各自都"对"）。
+//
+// 现在只有 `frontend/scss/_palette.scss` 一个真源。课表侧保留自己的
+// **变量名**（--text / --card-bg / --primary…），因为 2253 行的规则都在用它们；
+// 只把**值**换成本地别名 + 派生。
+//
+// 变量名映射（课表 ↔ 前端），看规则时不用来回猜：
+//   --primary ↔ --ink        --text ↔ --ink        --bg ↔ --bg
+//   --card-bg ↔ --paper      --border 一致          --accent ↔ --accent
+// =========================================================
+
+@use "sass:color";
+@use "sass:math";
+@use "sass:string";
+@use "palette" as p;
+@use "texture" as tex;
+// 只为跑构建期 WCAG 断言（不产出任何 CSS）。放在这里意味着：
+// **课表侧编译一次，浅色 + 深色共 24 组对比度全部当场验证。**
+@use "checks";
+
+/// 把颜色编码成内联 SVG 里可用的 `%23RRGGBB`，用于 checkbox 勾/短横与 select 箭头。
+/// 这几个图标是 data-URI，颜色不能引用 CSS 变量，只能把字面量烧进 URL ——
+/// 所以才要这个函数：至少让它们也从 palette 派生，而不是散落的十六进制。
+@function hexenc($c) {
+  @return "%23" + string.slice(p.hexstr($c), 2);
+}
+
+// ── 浅色 ─────────────────────────────────────────────────
+:root {
+  // 墨：正文 / 标题 / 主按钮
+  --primary: #{p.hexstr(p.$ink)};
+  --primary-dark: #{p.hexstr(p.solid(color.mix(#000, p.$ink, 33%)))};
+  --primary-light: #{p.hexstr(p.$brass)};
+
+  // 深色底上的前景色。语义徽章统一引用它，不必为每个 bg-* 各写两套。
+  --on-ink: #{p.hexstr(p.$on-ink)};
+
+  // 黄铜**实底**上的文字色。与 --on-ink 分开：黄铜在两种模式下明度差别很大，
+  // 压在它上面的字必须**始终是深色**，反转后实测只有 1.69:1（11-04 修掉的真错）。
+  --on-accent: #{p.hexstr(p.$on-brass)};
+
+  --accent: #{p.hexstr(p.$brass)};
+  --accent-deep: #{p.hexstr(p.$brass-deep)};
+  // 极小字（≤11px）压在带课程色的块面上：块面本身带色，压暗金只剩 4.2~4.5:1，
+  // 再深一档才真的过 AA（暖块上实测 6.5:1）。
+  --accent-ink: #{p.hexstr(p.solid(color.mix(#000, p.$brass, 39%)))};
+  --accent-soft: #{p.$brass-soft};
+  --accent-line: #{p.$brass-line};
+
+  // 画布
+  --bg: #{p.hexstr(p.$canvas)};
+  --bg-2: #{p.hexstr(p.$canvas-2)};
+  // 背景质感与前端**同一份**（_texture.scss）
+  @include tex.light;
+  // 纸纹按**本主题的画布色**派生（第十三版）：浅色是暖纸，深色是冷墨纹。
+  @include tex.grain(p.$canvas);
+
+  // 卡片：半透白压在画布上，不是一块实心白。
+  // 底是平滑的光，所以半透不会让卡片深浅不一 —— 纸纹才会（那正是「割裂」的来源）。
+  --card-bg: #{p.$paper};
+
+  --text: #{p.hexstr(p.$ink)};
+  // 淡墨：次要文字（由 $ink 与白混合，与前端 --ink-soft 同族）
+  --text-secondary: #{p.hexstr(p.solid(color.mix(p.$white, p.$ink, 24%)))};
+  // 课格里的 meta 落在「课程色 + 金」的暖色块上，比画布暗一档，
+  // 常规副文本色在那上面不够（深色实测 3.84:1）。单给一个更暗的。
+  --text-on-tint: #{p.hexstr(p.solid(color.mix(p.$white, p.$ink, 19%)))};
+
+  --border: #{p.$border};
+  --border-ink: #{p.hexstr(p.$ink)};
+
+  --success: #{p.hexstr(p.$ok)};
+  --warning: #{p.hexstr(p.$warn)};
+  --danger: #{p.hexstr(p.$err)};
+  --info: #{p.hexstr(p.$info)};
+
+  // 语义色的浅底：Bootstrap 自带的 #cff4fc / #d1e7dd 是标准蓝绿，
+  // 跟墨金画布放一起像贴了张便利贴，所以统一换成「本色 + 极低透明度」。
+  --info-soft: #{rgba(p.$info, 0.08)};
+  --success-soft: #{rgba(p.$ok, 0.09)};
+  --danger-soft: #{rgba(p.$err, 0.07)};
+  --warning-soft: #{rgba(p.$warn, 0.10)};
+
+  // 复选框：Bootstrap 默认 #0d6efd 蓝，跟墨金是两套语言。
+  // 浅色用墨底米勾，深色用金底墨勾（深底上墨勾才看得见）。
+  --check-bg: #{p.hexstr(p.$ink)};
+  --check-mark: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='#{hexenc(p.$on-ink)}' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+  --check-dash: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='#{hexenc(p.$on-ink)}' stroke-linecap='round' stroke-width='3' d='M5.6 10h8.8'/%3e%3c/svg%3e");
+  // 下拉箭头：承托 select 与文本框的区分
+  --select-caret: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='#{hexenc(color.mix(p.$white, p.$ink, 24%))}' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+
+  // ⚠ 2026-11-05 第十四版：导航单独用一张「更亮一档的同款纸」。
+  //    旧值 rgba($canvas, .92) 在屏上是 (245,242,236)，而它正下方的纸因为顶着光池
+  //    是 (251,248,243) —— 导航反而**比纸暗 6 色阶**，再加上 blur 把纸纹糊平，
+  //    读起来是一条「没有光的灰带」。现在：同暖度、明度 +5、纸纹按它重新派生。
+  --navbar-bg: #{p.hexstr(p.$nav-surface)};
+  --navbar-line: #{rgba(p.$brass, 0.20)};
+  --navbar-shadow: 0 14px 26px -22px #{rgba(p.$ink, 0.30)};
+  // 真实噪声均值 0.4964（导航无光池兜底，必须用真值，见 _texture.scss）；k=0.38 与前端同源
+  @include tex.grain(p.$nav-surface, 0.38, "--nav-grain", "--nav-grain-size", 0.4964);
+  --footer-bg: #{rgba(p.$canvas, 0.88)};
+  --input-bg: #{rgba(p.$white, 0.70)};
+  --table-stripe: #{rgba(p.$ink, 0.035)};
+  --page-header-bg: linear-gradient(135deg, #{rgba(p.$ink, 0.035)}, #{rgba(p.$brass, 0.065)});
+
+  // 影子跟墨走，不用暖褐 —— 画布已近中性，褐影会显出一块脏黄。
+  // 三层：① 1px 接触影（贴边有落点）② 6px 近影 ③ 24px 大散影（负责「离开纸面」）。
+  // ⚠ 第三层不要再放大到 40px+ 或提高 alpha：卡片一旦「浮起来」就回到「突兀」。
+  --shadow-sm: 0 1px 1px #{rgba(p.$ink, 0.05)}, 0 6px 16px -8px #{rgba(p.$ink, 0.10)}, 0 24px 48px -24px #{rgba(p.$ink, 0.07)};
+  --shadow-md: 0 2px 4px #{rgba(p.$ink, 0.06)}, 0 12px 28px -10px #{rgba(p.$ink, 0.13)}, 0 32px 60px -30px #{rgba(p.$ink, 0.10)};
+
+  --chat-msg-bg: #{p.hexstr(p.$paper-solid)};
+  --chat-bg: #{p.hexstr(p.solid(color.mix(p.$ink, p.$canvas, 3.5%)))};
+  --transition-speed: 0.3s;
+}
+
+// ── 深色 ─────────────────────────────────────────────────
+// 纸面反转为**中性墨底**（同浅色一样不掺黄），黄铜提亮 —— 亮金在深底上
+// 对比度更高（#D3AE55 on #17151D 实测 8.57:1）。
+[data-theme="dark"] {
+  --primary: #{p.hexstr(p.$ink-dark)};
+  --primary-dark: #{p.hexstr(p.$white)};
+  --primary-light: #{p.hexstr(p.$brass-dark)};
+
+  --on-ink: #{p.hexstr(p.$on-ink-dark)};
+  --on-accent: #{p.hexstr(p.$canvas-dark)};
+
+  --accent: #{p.hexstr(p.$brass-dark)};
+  // 深底上压暗金需**提亮**，否则糊在背景里（与浅色方向相反）
+  --accent-deep: #{p.hexstr(p.solid(color.mix(p.$white, p.$brass-dark, 12%)))};
+  --accent-ink: #{p.hexstr(p.$brass-dark)};
+  --accent-soft: #{rgba(p.$brass-dark, 0.12)};
+  --accent-line: #{rgba(p.$brass-dark, 0.38)};
+
+  --bg: #{p.hexstr(p.$canvas-dark)};
+  --bg-2: #{p.hexstr(p.$canvas-dark-2)};
+  @include tex.dark;
+  // ⚠ 深色必须**重新派生**纸纹：上一版只在 :root 里生成一次灰度噪点，
+  //    深色沿用浅色那张 —— 灰度噪点看不出来，纸色噪点会直接变成一块浅斑。
+  @include tex.grain(p.$canvas-dark, 0.16); // 深底振幅必须比浅色小一个量级，见 _texture.scss
+
+  --card-bg: #{rgba(p.$card-dark, 0.60)};
+
+  --text: #{p.hexstr(p.$ink-dark)};
+  --text-secondary: #{p.hexstr(p.$ink-dark-soft)};
+  --text-on-tint: #{p.hexstr(p.solid(color.mix(p.$white, p.$ink-dark-soft, 14%)))};
+
+  --border: #{p.$border-dark};
+  --border-ink: #{p.hexstr(p.solid(color.mix(p.$canvas-dark, p.$ink-dark, 84%)))};
+
+  --success: #{p.hexstr(p.$ok-dark)};
+  --warning: #{p.hexstr(p.$warn-dark)};
+  --danger: #{p.hexstr(p.$err-dark)};
+  --info: #{p.hexstr(p.$info-dark)};
+
+  --info-soft: #{rgba(p.$info-dark, 0.13)};
+  --success-soft: #{rgba(p.$ok-dark, 0.13)};
+  --danger-soft: #{rgba(p.$err-dark, 0.12)};
+  --warning-soft: #{rgba(p.$warn-dark, 0.12)};
+
+  --check-bg: #{p.hexstr(p.$brass-dark)};
+  --check-mark: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='#{hexenc(p.$canvas-dark)}' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+  --check-dash: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='#{hexenc(p.$canvas-dark)}' stroke-linecap='round' stroke-width='3' d='M5.6 10h8.8'/%3e%3c/svg%3e");
+  --select-caret: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='#{hexenc(p.$ink-dark-soft)}' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+
+  // 深色导航纸：同一个构造（同族更亮一档），幅度必须小 —— 深底上 4.5% 已够，
+  // 再多就是一块浮起来的灰板。
+  --navbar-bg: #{p.hexstr(p.$nav-surface-dark)};
+  --navbar-line: #{rgba(p.$brass-dark, 0.18)};
+  --navbar-shadow: 0 14px 26px -22px rgba(0, 0, 0, 0.55);
+  @include tex.grain(p.$nav-surface-dark, 0.16, "--nav-grain", "--nav-grain-size", 0.4964);
+  --footer-bg: #{rgba(p.$canvas-dark, 0.88)};
+  --input-bg: #{rgba(p.$card-dark, 0.70)};
+  --table-stripe: #{rgba(p.$ink-dark, 0.035)};
+  --page-header-bg: linear-gradient(135deg, #{rgba(p.$brass-dark, 0.07)}, #{rgba(p.$ink-dark, 0.025)});
+
+  --shadow-sm: 0 1px 1px rgba(0, 0, 0, 0.30), 0 6px 16px -8px rgba(0, 0, 0, 0.42), 0 24px 48px -24px rgba(0, 0, 0, 0.34);
+  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.32), 0 12px 28px -10px rgba(0, 0, 0, 0.48), 0 32px 60px -30px rgba(0, 0, 0, 0.38);
+
+  --chat-msg-bg: #{p.hexstr(p.solid(color.mix(p.$white, p.$canvas-dark, 5%)))};
+  --chat-bg: #{p.hexstr(p.$canvas-dark)};
+}

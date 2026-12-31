@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}删除笔记{% endblock %}
+
+{% block content %}
+{% comment %}
+结构照原版（_recover/orig_src/.../note_delete.html）。图标色改走 --danger token。
+原版有一句「积分不回扣」我保留了 —— 删除反悔时这是最常被问的问题。
+{% endcomment %}
+<div class="mx-auto" style="max-width: 500px;">
+  <div class="card text-center">
+    <div class="card-body p-5">
+      <div class="mb-3">
+        <span class="confirm-icon" aria-hidden="true">
+          <svg class="ic" width="26" height="26"><use href="#i-alert-circle"></use></svg>
+        </span>
+      </div>
+      <h5 class="mb-2">确认删除笔记</h5>
+      <p class="mb-2">确定删除 <strong>{{ note.title }}</strong>？</p>
+      <p class="mb-0 small" style="color: var(--text-secondary);">
+        {{ note.course.course_name|default:"未关联课程" }} · {{ note.updated_at|date:"Y-m-d H:i" }}
+      </p>
+      <p class="mt-2 mb-0 small" style="color: var(--text-secondary);">删除后不可恢复，已获得的积分不回扣。</p>
+
+      <form method="post" class="mt-4 d-flex justify-content-center gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger px-4">确认删除</button>
+        <a href="{% url 'note_list' %}" class="btn btn-outline-secondary px-4">取消</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

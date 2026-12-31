@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}注册{% endblock %}
+
+{% block content %}
+{% comment %}
+结构逐行对齐公网原版（2026-10-26 从 /timetable/register/ 取回）：
+   mx-auto 460px → card mt-4 → card-body p-5 → h3「创建账号」→
+   username / email / nickname / password / password_confirm 五字段 →
+   w-100 主按钮 → 底部小字。与原版唯一的加法：字段错误块（原版此处留空行）。
+{% endcomment %}
+<div class="mx-auto" style="max-width: 460px;">
+  <div class="card mt-4 auth-card">
+    <div class="card-body p-4 p-sm-5">
+      <h1 class="auth-title">创建账号</h1>
+      <span class="hero__rule auth-rule" aria-hidden="true"></span>
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        <div class="mb-3">
+          <label class="form-label" for="id_username">用户名</label>
+          <input type="text" name="username" class="form-control" placeholder="请输入用户名"
+                 maxlength="150" required autocomplete="username" autocapitalize="none" spellcheck="false" id="id_username" value="{{ form.username.value|default:'' }}">
+          {% for e in form.username.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="id_email">邮箱</label>
+          <input type="email" name="email" class="form-control" placeholder="请输入邮箱"
+                 maxlength="254" autocomplete="email" id="id_email" value="{{ form.email.value|default:'' }}">
+          {% for e in form.email.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="id_nickname">昵称</label>
+          <input type="text" name="nickname" class="form-control" placeholder="请输入你的昵称"
+                 maxlength="50" required id="id_nickname" value="{{ form.nickname.value|default:'' }}">
+          {% for e in form.nickname.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="id_password">密码</label>
+          <input type="password" name="password" class="form-control"
+                 placeholder="请输入密码（至少6位）" minlength="6" required autocomplete="new-password" id="id_password">
+          {% for e in form.password.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="id_password_confirm">确认密码</label>
+          <input type="password" name="password_confirm" class="form-control"
+                 placeholder="请再次输入密码" required autocomplete="new-password" id="id_password_confirm">
+          {% for e in form.password_confirm.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+          {% for e in form.non_field_errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 mt-2">注册</button>
+      </form>
+
+      <p class="text-center mt-3 text-muted small mb-0">
+        已有账号？<a href="{% url 'login' %}">立即登录</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}我的笔记{% endblock %}
+
+{% block content %}
+{% comment %}
+结构照原版（_recover/orig_src/.../note_list.html）：页头带积分徽章 + 双卡网格。
+原版用卡片而不是表格 —— 笔记的价值在摘要，摘要需要横向空间，
+表格的单元格宽度是固定的，摘要只能被截成一行。
+
+去掉了原版的 📝🏆 emoji（全站零 emoji）。
+{% endcomment %}
+<div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <div class="d-flex flex-wrap align-items-center gap-3">
+    <div>
+      <h2 class="h4 mb-1" style="font-family: 'Noto Serif SC', 'STSong', serif; letter-spacing: .04em;">我的笔记</h2>
+      <p class="mb-0 small" style="color: var(--text-secondary);">共 {{ notes|length }} 篇 · 创建 +2 分，公开分享再 +3</p>
+    </div>
+    <span class="badge badge-week">{{ request.user.syh_profile.points }} 积分</span>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'note_create' %}" class="btn btn-primary btn-sm">写笔记</a>
+    <a href="{% url 'note_public' %}" class="btn btn-outline-secondary btn-sm">笔记广场</a>
+  </div>
+</div>
+
+<div class="row g-3 stagger">
+  {% for note in notes %}
+    <div class="col-md-6">
+      <div class="card h-100">
+        <div class="card-body d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <span class="chip-soft">{{ note.course.course_name|default:"未关联课程" }}</span>
+            <span class="note-flag{% if note.is_shared %} is-shared{% endif %}">
+              {% if note.is_shared %}已分享{% else %}私有{% endif %}
+            </span>
+          </div>
+
+          <h3 class="card-title mb-1">
+            {% if note.is_shared %}
+              <a href="{% url 'note_detail' note.note_id %}" class="note-title-link">{{ note.title }}</a>
+            {% else %}
+              {{ note.title }}
+            {% endif %}
+          </h3>
+          <p class="note-when">{{ note.updated_at|date:"Y-m-d H:i" }}</p>
+          <p class="note-excerpt">{{ note.content|truncatechars:150 }}</p>
+
+          <div class="note-foot">
+            <a href="{% url 'note_edit' note.note_id %}" class="btn btn-sm btn-outline-secondary">
+              <svg class="ic" width="13" height="13" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg>编辑</a>
+            <a href="{% url 'note_delete' note.note_id %}" class="btn-icon btn-icon--danger"
+               title="删除「{{ note.title }}」" aria-label="删除 {{ note.title }}">
+              <svg class="ic" width="15" height="15" aria-hidden="true" focusable="false"><use href="#i-trash"></use></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="card">
+        <div class="empty-state">
+          <div class="icon" aria-hidden="true">
+            <svg class="ic" width="42" height="42"><use href="#i-note"></use></svg>
+          </div>
+          <h5>还没有笔记</h5>
+          <p>记下课堂里没听懂的那一句，比抄整页板书有用。创建 +2 分，公开分享再 +3。</p>
+          <a href="{% url 'note_create' %}" class="btn btn-primary mt-2">写第一篇笔记</a>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

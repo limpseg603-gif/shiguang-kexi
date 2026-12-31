@@ -1,0 +1,69 @@
+# ============================================
+# 拾光·课隙 —— 教学智能体系统依赖
+# LLM基座: DeepSeek + Kimi K3
+# ============================================
+
+# --- Web Framework ---
+fastapi>=0.115.0
+uvicorn[standard]>=0.34.0
+python-multipart>=0.0.20
+websockets>=14.0
+
+# --- LLM SDK (DeepSeek & Kimi 都兼容 OpenAI 格式) ---
+openai>=1.59.0
+
+# --- Async HTTP ---
+httpx>=0.28.0
+aiohttp>=3.11.0
+
+# --- RAG & Vector Store ---
+chromadb>=0.5.0
+# 语义嵌入：bge-small-zh-v1.5 走 ONNX（不装 torch —— 进程内导入 torch 会触发
+# C10 dispatcher 段错误，且捕获不到）。模型权重在 data/models/，随仓库走。
+onnxruntime>=1.18.0
+tokenizers>=0.20.0
+
+# --- Knowledge Graph ---
+networkx>=3.4.0
+pyyaml>=6.0
+
+# --- Data Models & Validation ---
+pydantic>=2.10.0
+pydantic-settings>=2.7.0
+
+# --- Browser Automation (超星集成) ---
+playwright>=1.49.0
+
+# --- Utils ---
+python-dotenv>=1.0.0
+loguru>=0.7.0
+rich>=13.9.0
+tenacity>=9.0.0
+
+# --- Testing ---
+pytest>=8.3.0
+pytest-asyncio>=0.25.0
+
+# ============================================
+# 课表子系统（2026-10-14 P2 一体化重构）
+# ============================================
+#
+# 课表（Django）已**嵌进智能体进程**（挂载在 /timetable），因此合并后的运行环境
+# 需要同时具备下面这些。以前它们只装在课表侧的那个 venv
+# （课表侧独立虚拟环境）里 —— 那份只有 Django，没有 FastAPI；
+# 这份只有 FastAPI，没有 Django。**一体化后二者必须装在一起**。
+#
+# 版本与课表侧 venv 对齐，避免"两个环境跑出两种行为"。
+
+# --- WSGI 桥 ---
+# 课表的 HTTP 走 WSGI（Django 的 ASGI handler 与本项目的会话门控
+# BaseHTTPMiddleware 会抢 receive 通道 → RequestAborted，实测踩到过；
+# 详见 src/timetable_embed.py 的模块 docstring）
+a2wsgi>=1.10.0
+
+# --- Django 与课表依赖 ---
+Django>=6.0
+mysqlclient>=2.2
+Pillow>=11.0
+channels>=4.3
+daphne>=4.2

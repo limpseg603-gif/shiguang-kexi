@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+{% block title %}我的课表{% endblock %}
+
+{% block content %}
+{% comment %}
+── 页头（2026-11-03 重排）──
+   重构前是两张竖着叠的卡：一张写标题与统计、一张放学期与周次，两张都只用左半边，
+   右半边各留一大块空白 —— 「内容缩在左边」是页面看起来没做完的最常见症状。
+   现在合成一个面板：左边标题 + 口径 + 学期/周次控件，右边一条每日占用分布。
+   分布条不是装饰：它回答「这周哪天最满」，而这正是周视图里要横着数格子才知道的事。
+{% endcomment %}
+<div class="tt-header">
+  <div class="tt-header__main">
+    <h1 class="tt-header__title">我的课表</h1>
+    <p class="tt-header__meta">
+      {% if current_semester %}<span class="tt-chip">{{ current_semester }}</span>{% endif %}
+      {% if week %}
+        第 {{ week }} 周 · {{ course_count_week }} 个时段{% if free_total %} · 空闲 {{ free_total }} 节{% endif %}
+      {% else %}
+        整学期 · {{ course_count_semester }} 个时段 · 覆盖 {{ filled_cells }} 个格子
+      {% endif %}
+      {% if parity_count %}<span class="tt-sep">·</span>含 {{ parity_count }} 个单/双周时段{% endif %}
+    </p>
+
+    {% comment %}
+    学期用按钮组而不是下拉：一个人的学期通常只有 2–4 个，摆出来能一眼看出
+    「我这学期在哪个学期、还有哪些」，下拉要先点开才知道。周次有 1–20，
+    仍然是下拉 —— 数量决定控件，不统一成一种。
+    {% endcomment %}
+    <div class="tt-toolbar">
+      {% if semester_list|length > 1 %}
+        <div class="btn-group btn-group-sm" role="group" aria-label="学期切换">
+          {% for s in semester_list %}
+            <a class="btn {% if s == current_semester %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+               href="{% url 'schedule_list' %}?semester={{ s|urlencode }}{% if week %}&week={{ week }}{% endif %}">
+              {{ s }}
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="get" class="tt-week-form" action="{% url 'schedule_list' %}">
+        <input type="hidden" name="semester" value="{{ current_semester }}">
+        <label class="tt-week-label" for="weekSelect">周次</label>
+        <select name="week" id="weekSelect" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="" {% if not week %}selected{% endif %}>全部周次</option>
+          {% for w in week_options %}
+            <option value="{{ w.value }}" {% if w.selected %}selected{% endif %}>
+              第 {{ w.value }} 周（{{ w.parity }}）{% if not w.has_courses %} · 无课{% endif %}
+            </option>
+          {% endfor %}
+        </select>
+        <noscript><button class="btn btn-primary btn-sm" type="submit">查看</button></noscript>
+      </form>
+    </div>
+  </div>
+
+  <div class="tt-header__side">
+    <div class="tt-load" role="img"
+         aria-label="{% if week %}本周{% else %}整学期{% endif %}每天占用的节次分布">
+      {% for d in day_load %}
+        <div class="tt-load__col" title="{{ d.short }}：{{ d.periods }} 节">
+          <div class="tt-load__track">
+            <span class="tt-load__fill{% if d.day == today_weekday %} is-today{% endif %}"
+                  style="--v: {{ d.pct }}%"></span>
+          </div>
+          <span class="tt-load__day{% if d.day == today_weekday %} is-today{% endif %}">{{ d.short }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <p class="tt-load__caption">每天占用节数 · 满 {{ total_periods }} 节</p>
+  </div>
+</div>
+
+{% comment %}
+── 待排课：一键建课的空白卡，不编造占位时段 ──
+   2026-11-03 补「去补时间」直达入口：原先只在页面上报出课名，学生还得自己
+   去课程库翻出同一门课才能补时间 —— 报了问题却不给解法，等于没报。
+{% endcomment %}
+{% if pending_courses %}
+  <div class="tt-notice tt-notice--warn">
+    <svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-hourglass"></use></svg>
+    <div>
+      <strong>{{ pending_courses|length }} 门课还没排时间</strong>
+      <div class="tt-notice__list">
+        {% for s in pending_courses %}
+          <a href="{% url 'course_edit' s.course.course_id %}">{{ s.course.course_name }}</a>{% if not forloop.last %}、{% endif %}
+        {% endfor %}
+      </div>
+      <div class="tt-notice__hint">补上星期与节次后就会回到周视图。</div>
+    </div>
+  </div>
+{% endif %}
+
+{# ── 无法定位的时段：解析结果缺失，如实上报而不是悄悄丢弃 ── #}
+{% if undisplayed %}
+  <div class="tt-notice tt-notice--danger">
+    <svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg>
+    <div>
+      <strong>{{ undisplayed|length }} 个时段无法在周视图中定位</strong>
+      <div class="tt-notice__list">
+        {% for s in undisplayed %}
+          <a href="{% url 'course_edit' s.course.course_id %}">{{ s.course.course_name }}</a>（{{ s.course.time_slot }}）{% if not forloop.last %}、{% endif %}
+        {% endfor %}
+      </div>
+      <div class="tt-notice__hint">节次缺少解析结果，在智能体侧重导一次课表即可回填。</div>
+    </div>
+  </div>
+{% endif %}
+
+{% comment %}
+── 周视图：行 = 节次档，列 = 星期 ──
+   没有任何已排课时不留一张空表格：空表格只传递"这里什么都没有"，
+   而学生真正需要的是"接下来去哪"。故换成带引导的空状态（沿用原版做法）。
+{% endcomment %}
+{% if course_count_semester %}
+<p class="tt-scroll-hint">表格可左右滑动查看整周</p>
+<div class="tt-scroll" tabindex="0" role="region" aria-label="周视图课表，窄屏可横向滚动">
+  <div class="card tt-panel-free" id="tt-panel">
+    <div class="card-body p-2 p-md-3">
+      <table class="tt-grid stagger-rows">
+        <thead>
+          <tr>
+            <th class="slot-label">节次</th>
+            {% for d, name in weekday_pairs %}<th{% if d == today_weekday %} class="is-today"{% endif %}>{{ name }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+        {% for row in rows %}
+          <tr>
+            <td class="slot-label">
+              <span class="slot-label__range">{{ row.label }}</span>
+            </td>
+            {% for cell in row.cells %}
+              <td{% if cell.day == today_weekday %} class="is-today"{% endif %}>
+                <div class="tt-cell">
+                  {% for s in cell.items %}
+                    {% comment %}类名契约：schedule-course 是课程卡片基类；单/双周额外加 is-parity
+                    （暖金描边 + 更饱和底色）。Django 的 {# #} 只吃单行，多行注释必须用 comment 块，
+                    否则会当正文渲染（踩坑清单第 9 条）。{% endcomment %}
+                    <span class="schedule-course tt-item{% if s.course.parity_label %} is-parity{% endif %}{% if s.course.is_study %} tt-item--study{% endif %}"
+                          data-course-name="{{ s.course.course_name }}" data-hue="{{ s.course.hue }}"
+                          title="{{ s.course.course_name }} · {{ s.course.time_slot }}{% if s.course.classroom %} · {{ s.course.classroom }}{% endif %}{% if s.course.teacher %} · {{ s.course.teacher }}{% endif %}">
+                      <span class="tt-course">{{ s.course.course_name }}</span>
+                      {% comment %}
+                      2026-11-03：meta 里**去掉时间段**。行标签已经写着「1-2节」，
+                      再写一遍是在最窄的格子里重复最长的一段字 —— 教室名因此被挤成
+                      「慈溪校区2号楼406 · …」。只有时段与行标签不一致（跨档排课）时才补出来。
+                      {% endcomment %}
+                      {% if s.course.classroom or s.course.teacher or s.course.time_slot != row.label %}
+                        <span class="tt-meta">
+                          {% if s.course.time_slot != row.label %}{{ s.course.time_slot }}{% if s.course.classroom or s.course.teacher %} · {% endif %}{% endif %}
+                          {% if s.course.classroom %}{{ s.course.classroom }}{% endif %}
+                          {% if s.course.classroom and s.course.teacher %} · {% endif %}
+                          {% if s.course.teacher %}{{ s.course.teacher }}{% endif %}
+                        </span>
+                      {% endif %}
+                      {% if s.course.parity_label %}
+                        <span class="tt-cell-note">{{ s.course.parity_label }} · {{ s.course.week_display }}</span>
+                      {% elif week %}
+                        <span class="tt-cell-note">{{ s.course.week_display }}</span>
+                      {% endif %}
+                      {% comment %}
+                      移出入口（2026-10-26 补）。原版有、重建版丢了 —— 丢了之后学生
+                      在课表上**没有任何办法解除一门课的占用**，只能绕到课程库去找。
+                      常态隐藏、卡片悬停才出现：它不是常用动作，但必须够得到。
+                      {% endcomment %}
+                      <a class="tt-remove" href="{% url 'schedule_remove' s.schedule_id %}"
+                         title="移出这门课" aria-label="移出 {{ s.course.course_name }}">
+                        <svg class="ic" width="11" height="11" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
+                      </a>
+                    </span>
+                  {% endfor %}
+                </div>
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+        {# ── 每日空闲节数：只在按周查看时有意义 ── #}
+        {% if free_by_day %}
+          <tr class="tt-free-row">
+            <td class="slot-label">空闲</td>
+            {% for d in free_by_day %}
+              <td class="tt-free">{{ d.free }}<span class="tt-free__unit">节</span></td>
+            {% endfor %}
+          </tr>
+        {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="tt-legend">
+  <span class="tt-legend__item"><i class="tt-swatch tt-swatch--weekly" aria-hidden="true"></i>每周课</span>
+  <span class="tt-legend__item"><i class="tt-swatch tt-swatch--parity" aria-hidden="true"></i>单 / 双周课</span>
+  <span class="tt-legend__item"><i class="tt-swatch tt-swatch--free" aria-hidden="true"></i>可用时间格</span>
+  <span class="tt-legend__ops">
+    <a class="btn btn-gold btn-sm" href="{% url 'course_list' %}">
+      <svg class="ic" width="14" height="14" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg>从课程库加入</a>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'course_add' %}">
+      <svg class="ic" width="14" height="14" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg>手工建课</a>
+  </span>
+</div>
+{% else %}
+<div class="card mb-4">
+  <div class="empty-state">
+    <div class="icon" aria-hidden="true">
+      <svg class="ic" width="42" height="42"><use href="#i-calendar"></use></svg>
+    </div>
+    <h5>{% if semester_list %}当前学期暂无课程{% else %}课表还是空的{% endif %}</h5>
+    <p>
+      {% if semester_list %}
+        切换上方学期，或去课程库挑几门加进来。
+      {% else %}
+        先浏览课程、把它加入课表，这里就会按周铺开。
+      {% endif %}
+    </p>
+    <a href="{% url 'course_list' %}" class="btn btn-primary mt-2">浏览课程</a>
+  </div>
+</div>
+{% endif %}
+
+{% comment %}
+学习通关联标记（P3-5e，2026-09-20）
+关联表存在智能体侧（课表系统不该知道学习通的存在），所以这里只做一件事：
+去智能体读一次关联，给匹配上的课程卡片打一个「学习通」标。
+取不到就安静地不打标 —— 关联状态是增强信息，不该影响课表本身的可用性。
+
+注意：多行注释必须用 comment 标签。哈希花括号那种是**单行**注释，
+写成多行会把注释原文当成正文渲染到页面上（本段上方曾经就是这么漏出去的）。
+{% endcomment %}
+<style>
+.schedule-linked-badge {
+    display: inline-block;
+    margin-top: 2px;
+    padding: 0 6px;
+    font-size: 10px;
+    line-height: 16px;
+    border-radius: 8px;
+    background: rgba(63, 122, 90, .12);
+    color: var(--success);
+    border: 1px solid rgba(63, 122, 90, .32);
+    white-space: nowrap;
+}
+</style>
+<script>
+(function () {
+    var API = "{{ agent_api_url }}";
+    var USER = "{{ request.user.username|escapejs }}";
+    var SEM = "{{ current_semester|escapejs }}";
+    if (!API || !USER) return;
+
+    // 注意：credentials: 'include' 是必需的（2026-10-08 D4）。
+    // 智能体的业务端点已加会话门控，fetch 默认的 credentials 是 "same-origin"。
+    // 2026-10-14 起课表**内嵌**在智能体的 /timetable 之下（同一进程、同一端口），
+    // 但独立运行模式（8080 + 8000）仍然保留，那种情况下这里是跨源请求 ——
+    // 所以照旧带上凭据：cookie 是 host-only（域 127.0.0.1，与端口无关），
+    // 且两侧同站，SameSite=Lax 允许附带。智能体侧 CORS 已收紧为显式白名单 + allow_credentials。
+    // 取不到仍然只是不打标 —— 关联状态是增强信息，不影响课表可用性。
+    // API 已经是「API 根」——**已含 /api**（settings.py / settings_embed.py 同义，
+    // context_processors 还会把主机根补成 …/api）。所以这里只拼端点路径，
+    // 再写一次 "/api/..." 就会变成 /api/api/courses/links → 404（2026-10-24 G1）。
+    //
+    // ⚠️ 响应里**没有** ok 字段（/api/courses/links 回的是
+    // {username, semester, updated_at, total, links, semesters}）。
+    // 曾经这里写 `if (!d.ok) return;` → 恒为 undefined → 徽标永远不出现
+    // （2026-10-26 修）。判空只看 links 本身，别给响应加一个不存在的键。
+    fetch(API + "/courses/links?username=" + encodeURIComponent(USER)
+          + "&semester=" + encodeURIComponent(SEM), { credentials: "include" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+            if (!d || !d.links || !d.links.length) return;
+            var map = {};
+            d.links.forEach(function (l) { map[l.timetable_course_name] = l; });
+
+            var nodes = document.querySelectorAll(".schedule-course[data-course-name]");
+            Array.prototype.forEach.call(nodes, function (el) {
+                var link = map[el.getAttribute("data-course-name")];
+                if (!link) return;
+                var badge = document.createElement("span");
+                badge.className = "schedule-linked-badge";
+                badge.textContent = "学习通";
+                // 关联时间只放进悬停提示 —— 用户要求「不要喧宾夺主」，
+                // 所以不做可见的第二个徽标，需要时悬停即可看到
+                var when = link.confirmed_at
+                    ? String(link.confirmed_at).replace("T", " ").slice(0, 16) : "";
+                badge.title = "已关联学习通课程：" + (link.chaoxing_name || "")
+                              + "（" + (link.chaoxing_course_id || "") + "）"
+                              + (when ? "\n关联时间：" + when : "");
+                var head = el.querySelector("div");
+                (head || el).appendChild(badge);
+            });
+        })
+        .catch(function () { /* 关联状态取不到 → 不打标，课表照常可用 */ });
+})();
+</script>
+{% endblock %}

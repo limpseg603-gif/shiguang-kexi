@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}加入课表{% endblock %}
+
+{% block content %}
+{% comment %}
+结构照原版（_recover/orig_src/.../schedule_add.html）：定宽 600 + 课程摘要条 + 冲突告警 + 确认按钮。
+原版的冲突告警用 alert-danger + 列表列出冲突课程，比一句"有冲突"有用得多 —— 保留该结构。
+去掉了 📥👨‍🏫🏫⏰📅📖 emoji，信息改用文字标签；按钮文案取原版「确认加入课表」。
+{% endcomment %}
+<div class="mx-auto" style="max-width: 600px;">
+  <div class="page-header">
+    <h2 class="h4 mb-1" style="font-family: 'Noto Serif SC', 'STSong', serif; letter-spacing: .04em;">加入课表</h2>
+    <p class="mb-0 small" style="color: var(--text-secondary);">确认课程信息后加入，重复加入不会产生重复选课</p>
+  </div>
+
+  <div class="card">
+    <div class="card-body p-4">
+      <div class="rounded-3 p-3 mb-4" style="background: var(--bg-2); border: 1px solid var(--border);">
+        <h5 class="mb-2">{{ course.course_name }}</h5>
+        <div class="course-meta">
+          <div class="course-meta__row">
+            <svg class="ic" width="13" height="13" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg>
+            <span>{{ course.teacher|default:"教师待定" }}</span>
+          </div>
+          <div class="course-meta__row">
+            <svg class="ic" width="13" height="13" aria-hidden="true" focusable="false"><use href="#i-board"></use></svg>
+            <span>{{ course.classroom|default:"教室待定" }}</span>
+          </div>
+          <div class="course-meta__row">
+            <svg class="ic" width="13" height="13" aria-hidden="true" focusable="false"><use href="#i-clock"></use></svg>
+            <span>{{ course.weekday_name }} {{ course.time_slot|default:"待排" }}<span class="tt-sep">·</span>第 {{ course.start_week }}-{{ course.end_week }} 周{{ course.parity_label }}</span>
+          </div>
+          <div class="course-meta__row">
+            <svg class="ic" width="13" height="13" aria-hidden="true" focusable="false"><use href="#i-seal"></use></svg>
+            <span>{{ course.credits }} 学分<span class="tt-sep">·</span>{{ course.semester }}</span>
+          </div>
+        </div>
+      </div>
+
+      {% if conflicts %}
+        <div class="alert alert-danger">
+          <strong>时间冲突</strong>：这个时段你已经有课了。
+          <ul class="mb-0 mt-2">
+            {% for c in conflicts %}
+              <li>{{ c.course.course_name }}{% if c.course.teacher %}（{{ c.course.teacher }}）{% endif %}</li>
+            {% endfor %}
+          </ul>
+          <small class="d-block mt-2">仍可继续加入，但请注意时间安排。</small>
+        </div>
+      {% endif %}
+
+      <form method="post" class="d-flex gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">确认加入课表</button>
+        <a href="{% url 'course_list' %}" class="btn btn-outline-secondary">返回</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

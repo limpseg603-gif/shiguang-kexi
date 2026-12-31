@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}用户管理{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+  <div>
+    <h2 class="h4 mb-1">用户管理</h2>
+    <p class="mb-0 small" style="color: var(--text-secondary);">共 {{ users|length }} 个账号 · 可切换角色、清零积分或删除</p>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'admin_dashboard' %}">≪ 返回管理台</a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr><th>昵称</th><th>账号</th><th>角色</th><th class="text-center">积分</th><th>注册时间</th><th class="text-end">操作</th></tr>
+      </thead>
+      <tbody>
+        {% for p in users %}
+          <tr>
+            <td class="fw-medium">{{ p.nickname }}</td>
+            <td style="color: var(--text-secondary);">{{ p.user.username }}</td>
+            <td>{{ p.get_role_display }}</td>
+            <td class="text-center">{{ p.points }}</td>
+            <td class="text-nowrap" style="color: var(--text-secondary);">{{ p.created_at|date:"Y-m-d" }}</td>
+            <td class="text-end text-nowrap">
+              <form method="post" action="{% url 'admin_user_toggle_role' p.profile_id %}" class="d-inline">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-secondary" type="submit">切换角色</button>
+              </form>
+              <form method="post" action="{% url 'admin_user_reset_points' p.profile_id %}" class="d-inline">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-secondary" type="submit">清零积分</button>
+              </form>
+              <form method="post" action="{% url 'admin_user_delete' p.profile_id %}" class="d-inline"
+                    onsubmit="return confirm('删除用户 {{ p.nickname }}？不可恢复。')">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-danger" type="submit">删除</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center py-4" style="color: var(--text-secondary);">还没有其他账号。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

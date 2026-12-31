@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}笔记广场{% endblock %}
+
+{% block content %}
+{% comment %}
+结构照原版（_recover/orig_src/.../note_public.html）：三列卡片 + 底部作者行。
+作者行用「首字圆 + 昵称 + 积分」，是全站唯一显示"人"的地方 —— 保留原版这个设计：
+笔记的可信度一半来自写的人，只有标题和摘要读不出这个。
+去掉了原版的 📝📭 emoji。
+{% endcomment %}
+<div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <div>
+    <h2 class="h4 mb-1" style="font-family: 'Noto Serif SC', 'STSong', serif; letter-spacing: .04em;">笔记广场</h2>
+    <p class="mb-0 small" style="color: var(--text-secondary);">浏览同学们分享的学习笔记 · 共 {{ notes|length }} 篇</p>
+  </div>
+  {% if request.user.is_authenticated %}
+    <a href="{% url 'note_create' %}" class="btn btn-primary btn-sm">写笔记</a>
+  {% endif %}
+</div>
+
+<div class="row g-3 stagger">
+  {% for note in notes %}
+    <div class="col-md-6 col-lg-4">
+      <a href="{% url 'note_detail' note.note_id %}" class="text-decoration-none">
+        <div class="card h-100 note-card card-link">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <span class="chip-soft">{{ note.course.course_name|default:"未关联课程" }}</span>
+              <span class="note-when">{{ note.updated_at|date:"m-d H:i" }}</span>
+            </div>
+            <h3 class="card-title note-card-title">{{ note.title }}</h3>
+            <p class="note-excerpt">{{ note.content|truncatechars:120 }}</p>
+
+            <div class="note-foot note-foot--author">
+              <span class="note-avatar" aria-hidden="true">{{ note.user.syh_profile.nickname|slice:":1" }}</span>
+              <span class="note-author">{{ note.user.syh_profile.nickname|default:note.user.username }}</span>
+              <span class="note-points num">{{ note.user.syh_profile.points }} 分</span>
+            </div>
+          </div>
+        </div>
+      </a>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="card">
+        <div class="empty-state">
+          <div class="icon" aria-hidden="true">
+            <svg class="ic" width="42" height="42"><use href="#i-inbox"></use></svg>
+          </div>
+          <h5>还没有公开分享的笔记</h5>
+          <p>成为第一个分享的同学 —— 公开分享额外 +3 分。</p>
+          {% if request.user.is_authenticated %}
+            <a href="{% url 'note_create' %}" class="btn btn-primary mt-2">写一篇笔记</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

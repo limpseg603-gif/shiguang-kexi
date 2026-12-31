@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}写笔记{% endblock %}
+
+{% block content %}
+{% comment %}
+结构照原版（_recover/orig_src/.../note_create.html）：定宽 700 + 页头带两个积分徽章 + 单列表单。
+原版把「+2 / 分享再 +3」做成页头徽章而不是正文小字 —— 这是学生愿不愿意写的主要动因，
+值得放在视线第一落点。去掉了 ✍️ emoji。
+{% endcomment %}
+<div class="mx-auto" style="max-width: 700px;">
+  <div class="page-header">
+    <h2 class="h4 mb-1" style="font-family: 'Noto Serif SC', 'STSong', serif; letter-spacing: .04em;">写笔记</h2>
+    <div class="d-flex flex-wrap gap-2 mt-2">
+      <span class="badge badge-week">创建 +2 积分</span>
+      <span class="badge badge-week-parity">公开分享额外 +3</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-body p-4">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% for field in form %}{% include "schedule_app/_field.html" %}{% endfor %}
+        <div class="d-flex gap-2 mt-4">
+          <button type="submit" class="btn btn-primary px-4">发布笔记</button>
+          <a href="{% url 'note_list' %}" class="btn btn-outline-secondary">返回</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

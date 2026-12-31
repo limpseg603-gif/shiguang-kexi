@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录 &mdash; 拾光 · 课隙</title>
+<meta name="description" content="登录后即可查看你的课表、让智能体读取课程与作业并生成学习计划" />
+<link rel="stylesheet" href="/static/css/fonts.css" />
+<link rel="stylesheet" href="/static/css/lumiclay.css?v=15.3" />
+<link rel="stylesheet" href="/static/css/console.css" />
+<script defer src="/static/js/session.js"></script>
+<script defer src="/static/js/login.js"></script>
+</head>
+<body class="page-body">
+
+  <!-- ═══ 导航（四页同一外壳，逐字一致）═══
+       2026-11-04 修正：此前四页各不相同 —— console 缺「接口文档」、
+       workspace / login 缺 .top-nav-actions 包裹并多一个按钮、home 多「进入控制台」。
+       从首页点进控制台，导航项当场变样，这就是「导航栏没有做继承」。
+       改这里必须四页同改；e2e_ui_consistency 会比对四页的链接集合与顺序。 -->
+  <nav class="top-nav">
+    <a href="/" class="nav-brand">
+      <svg viewBox="0 0 24 24" fill="none"><circle cx="6" cy="18" r="2.8" fill="#211C3A"/><circle cx="12" cy="8" r="3" fill="none" stroke="#211C3A" stroke-width="1.8"/><circle cx="18" cy="16" r="2.4" fill="#211C3A"/><line x1="8.4" y1="16.6" x2="10" y2="10.2" stroke="rgba(33,28,58,.5)" stroke-width="1"/><line x1="14" y1="10.2" x2="16" y2="14.8" stroke="rgba(33,28,58,.5)" stroke-width="1"/></svg>
+      拾光 · 课隙
+    </a>
+    <div class="top-nav-links">
+      <a href="/timetable">我的课表</a>
+      <a href="/console">控制台</a>
+      <a href="/workspace">工具台</a>
+      <a href="/docs">接口文档</a>
+    </div>
+    <div class="top-nav-actions">
+      <span class="nav-session" data-nav-session></span>
+    </div>
+  </nav>
+
+<main class="page-main">
+
+  <section class="page-intro">
+    <div class="eyebrow">sign in</div>
+    <h1>登录</h1>
+    <p>用你在拾光课表里的账号登录。登录后才能查看自己的课表，并让智能体读到你的课程与作业。</p>
+  </section>
+
+  <div class="login-wrap">
+    <div class="panel login-card">
+      <div class="panel-body">
+
+        <div class="notice notice--err" id="login-error" role="alert" hidden></div>
+        <div class="notice notice--warn" id="login-hint" style="margin-bottom:1rem" hidden></div>
+
+        <form id="login-form" autocomplete="on">
+          <div class="form-block">
+            <label class="field" for="login-username">用户名</label>
+            <input class="input" id="login-username" name="username" type="text"
+                   autocomplete="username" placeholder="拾光课表的用户名，例如 sdyh" required>
+          </div>
+          <div class="form-block">
+            <label class="field" for="login-password">密码</label>
+            <input class="input" id="login-password" name="password" type="password"
+                   autocomplete="current-password" placeholder="密码" required>
+          </div>
+          <button class="btn-primary login-submit" id="login-submit" type="submit">登录</button>
+        </form>
+
+        <p class="login-foot">
+          凭据由拾光课表校验，智能体侧只保存一个签名的登录态，不保存密码。<br />
+          忘记密码请在拾光课表的账号体系里重置。
+        </p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="container">
+    <span>拾光 · 课隙 &mdash; 学业求解智能体</span>
+    <span class="foot-note">[ 把时间，还给自己 ]</span>
+  </div>
+</footer>
+
+</body>
+</html>

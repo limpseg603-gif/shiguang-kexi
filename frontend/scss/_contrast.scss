@@ -1,0 +1,59 @@
+// =========================================================
+// 对比度：算 + 断言（编译期）
+// ---------------------------------------------------------
+// 这是上 SCSS 最实际的收益之一。改版前对比度是「拿脚本算一次 → 把数字抄进
+// 注释」，注释和取值会脱节（2026-11-03 就发现注释写着 5.2:1、实测只有 3.44:1）。
+// 现在 fg/bg 是同一套变量，构建时算一次，不达标 **@error 直接中断构建**。
+// =========================================================
+
+@use "sass:color";
+@use "sass:math";
+@use "sass:map";
+
+/// sRGB 单通道线性化（WCAG 2.x 定义）
+@function _lin($c) {
+  $c: math.div($c, 255);
+  @if $c <= 0.04045 {
+    @return math.div($c, 12.92);
+  }
+  @return math.pow(math.div($c + 0.055, 1.055), 2.4);
+}
+
+/// 相对亮度
+@function luminance($c) {
+  @return 0.2126 * _lin(color.channel($c, "red", $space: rgb))
+        + 0.7152 * _lin(color.channel($c, "green", $space: rgb))
+        + 0.0722 * _lin(color.channel($c, "blue", $space: rgb));
+}
+
+/// 对比度（返回值 1~21）
+@function contrast($a, $b) {
+  $la: luminance($a) + 0.05;
+  $lb: luminance($b) + 0.05;
+  @if $la > $lb {
+    @return math.div($la, $lb);
+  }
+  @return math.div($lb, $la);
+}
+
+/// 把半透明前景压到背景上，得到"看上去的颜色"。
+/// 半透明文字的实际对比度取决于背景，不能拿 rgba 直接算 —— 这一步以前是
+/// 全靠人脑补，现在有函数。
+@function flatten($fg, $alpha, $bg) {
+  @return color.mix($fg, $bg, $alpha * 100%);
+}
+
+/// 断言：不达标就中断构建，并带上真实比值与出处。
+@function require-aa($fg, $bg, $label, $min: 4.5) {
+  $r: contrast($fg, $bg);
+  @if $r < $min {
+    @error "WCAG 不达标 —— #{$label}：实测 #{math.div(math.round($r * 100), 100)}:1，下限 #{$min}:1。"
+         + "改色请改 _palette.scss 的基准色，不要改这里的断言。";
+  }
+  @return $fg;
+}
+
+/// 断言（半透明前景版）
+@function require-aa-alpha($fg, $alpha, $bg, $label, $min: 4.5) {
+  @return require-aa(flatten($fg, $alpha, $bg), $bg, $label, $min);
+}

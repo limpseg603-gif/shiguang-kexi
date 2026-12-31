@@ -1,0 +1,174 @@
+{% comment %}
+拾光课表 · 公共骨架 —— 复原自公网部署快照（2026-10-25）。
+与公网版差异：去掉 Google Fonts 外链（零外网依赖），Bootstrap 改为自托管。
+⚠️ 本注释必须用 comment 块：Django 的 {# #} 只吃单行，多行会被当正文渲染到页面顶部。
+{% endcomment %}
+{% load static %}<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}拾光课表{% endblock %} - 拾光课表</title>
+  <meta name="description" content="{% block description %}拾光课表 —— 把每一节空课隙，变成可安排的时间{% endblock %}">
+  {# 与原版一致：favicon 走智能体侧的 /static/img/favicon.svg（同源，课表侧没有自己的 favicon） #}
+  <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
+  <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static 'css/base.css' %}?v=20261106e" rel="stylesheet">
+  <link href="{% static 'css/timetable.css' %}?v=20261106e" rel="stylesheet">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  {# 全站图标精灵：只此一处，页面里用 <svg class="ic"><use href="#i-xxx"></use></svg> #}
+  {% include "schedule_app/_icon_sprite.html" %}
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <nav class="navbar navbar-expand-lg">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'index' %}">
+        <svg class="ic" width="22" height="22" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg>
+        <span>拾光课表</span>
+      </a>
+      {# 回智能体主站：课表是智能体的数据 / 服务层，进来之后必须还能一键回去 #}
+      <a class="nav-back" href="{{ agent_home_url|default:'/' }}" title="回到拾光 · 课隙主站">
+        <svg class="ic" width="13" height="13" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg><span class="nav-back-label">拾光 · 课隙</span>
+      </a>
+      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-label="展开导航">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto align-items-lg-center gap-1">
+          {% if request.user.is_authenticated %}
+            <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'schedule_list' %}active{% endif %}" href="{% url 'schedule_list' %}">我的课表</a></li>
+          {% endif %}
+          <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'course_list' %}active{% endif %}" href="{% url 'course_list' %}">课程</a></li>
+          <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'note_public' %}active{% endif %}" href="{% url 'note_public' %}">笔记广场</a></li>
+          {% if request.user.is_authenticated %}
+            <li class="nav-item"><a class="nav-link {% if 'note' in request.resolver_match.url_name and request.resolver_match.url_name != 'note_public' %}active{% endif %}" href="{% url 'note_list' %}">我的笔记</a></li>
+            <li class="nav-item"><a class="nav-link {% if 'chat' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'chat_lobby' %}">讨论区</a></li>
+            {% comment %}
+            次要入口收进用户下拉（沿用原版的信息组织）：选课查询 / 管理台 / 退出。
+            平铺在导航栏会让「我的课表 · 课程 · 笔记广场 · 我的笔记 · 讨论区」被挤窄，
+            而这些入口一周也用不到一次 —— 分级比排一排更清楚。
+            {% endcomment %}
+            <li class="nav-item dropdown">
+              <a class="nav-link nav-user-badge dropdown-toggle" href="#" role="button"
+                 data-bs-toggle="dropdown" aria-expanded="false">
+                {{ request.user.syh_profile.nickname }}
+              </a>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                  <span class="dropdown-item-text small" style="color: var(--text-secondary);">
+                    {{ request.user.syh_profile.points }} 积分 · {{ request.user.syh_profile.get_role_display }}
+                  </span>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item d-flex align-items-center gap-2" href="{% url 'division_query' %}">
+                  <svg class="ic" width="15" height="15" aria-hidden="true" focusable="false"><use href="#i-sliders"></use></svg>选课查询</a></li>
+                {% if request.user.syh_profile.role == 'admin' %}
+                  <li><a class="dropdown-item d-flex align-items-center gap-2" href="{% url 'admin_dashboard' %}">
+                    <svg class="ic" width="15" height="15" aria-hidden="true" focusable="false"><use href="#i-shield"></use></svg>管理台</a></li>
+                {% endif %}
+                {% comment %}
+                2026-11-04 补：主站入口。导航栏在 1081px 下只剩 12px 余量
+                （实测：导航项右边缘 1009 / 容器右边缘 1021），「控制台 · 工具台」
+                平铺进去会挤掉「讨论区」。所以收进这里 —— 智能体四页的导航是
+                我的课表 / 控制台 / 工具台 / 接口文档，课表侧必须也能到达同两组入口，
+                否则从主站进来就「回不去了」（用户原话：导航栏没有做继承）。
+                {% endcomment %}
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                  <span class="dropdown-item-text small" style="color: var(--text-secondary);">拾光主站</span>
+                </li>
+                <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ agent_home_url|default:'/' }}">
+                  <svg class="ic" width="15" height="15" aria-hidden="true" focusable="false"><use href="#i-grid"></use></svg>主站首页</a></li>
+                <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ agent_console_url|default:'/console' }}">
+                  <svg class="ic" width="15" height="15" aria-hidden="true" focusable="false"><use href="#i-sliders"></use></svg>控制台</a></li>
+                <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ agent_workspace_url|default:'/workspace' }}">
+                  <svg class="ic" width="15" height="15" aria-hidden="true" focusable="false"><use href="#i-layers"></use></svg>工具台</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item d-flex align-items-center gap-2" href="{% url 'logout' %}" style="color: var(--danger);">
+                  <svg class="ic" width="15" height="15" aria-hidden="true" focusable="false"><use href="#i-logout"></use></svg>退出登录</a></li>
+              </ul>
+            </li>
+          {% else %}
+            <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">登录</a></li>
+            <li class="nav-item"><a class="btn btn-primary btn-sm ms-2" href="{% url 'register' %}">注册</a></li>
+          {% endif %}
+          <li class="nav-item d-flex align-items-center ms-1">
+            <button class="btn theme-toggle" id="themeToggle" type="button" aria-label="切换深浅色">
+              <span class="theme-icon theme-icon--moon" aria-hidden="true">
+                <svg class="ic" width="17" height="17" focusable="false"><use href="#i-moon"></use></svg>
+              </span>
+              <span class="theme-icon theme-icon--sun" aria-hidden="true">
+                <svg class="ic" width="17" height="17" focusable="false"><use href="#i-sun"></use></svg>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  {% comment %}
+  消息区位置对齐公网原版：在 <main><div class="container py-4"> 内部、正文之前，
+  不另起 container。放外面会多一层容器宽度与上间距，与原版不一致。
+  {% endcomment %}
+  <main id="main">
+    <div class="container py-4">
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show animate-in py-2 mb-3" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="关闭"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="text-center mb-2" style="font-style: italic; color: var(--text-secondary); font-size: 0.95rem; letter-spacing: 0.05em;">
+        &ldquo;记录每一刻时光，珍藏每一段旅程&rdquo;
+      </div>
+      <div class="row align-items-center">
+        <div class="col-md-6 text-md-start mb-2 mb-md-0">
+          <strong>
+            <svg class="ic" width="14" height="14" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg>
+            拾光课表
+          </strong>
+        </div>
+        <div class="col-md-6 text-md-end">
+          <span>课程表子系统</span>
+          <span class="mx-2">·</span>
+          <span>&copy; 2026</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+  {# 页面动效：同门课联动 / 数字计数。纯原生 JS，失败也只是退化为静态页面。 #}
+  <script src="{% static 'js/ui.js' %}" defer></script>
+  <script>
+  (function () {
+    var html = document.documentElement;
+    var toggle = document.getElementById('themeToggle');
+    var STORAGE_KEY = 'shiguang-theme';
+    // 图标显隐由 CSS 按 data-theme 决定，这里只切属性 + 存偏好
+    if (localStorage.getItem(STORAGE_KEY) === 'dark') {
+      html.setAttribute('data-theme', 'dark');
+    }
+    if (toggle) {
+      toggle.addEventListener('click', function () {
+        var next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-theme', next);
+        localStorage.setItem(STORAGE_KEY, next);
+      });
+    }
+  })();
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

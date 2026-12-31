@@ -1,0 +1,1579 @@
+:root {
+  --primary: #1E1934;
+  --primary-dark: #141123;
+  --primary-light: #B08A32;
+  --on-ink: #FFFFFF;
+  --on-accent: #1E1934;
+  --accent: #B08A32;
+  --accent-deep: #7D6224;
+  --accent-ink: #6B541F;
+  --accent-soft: rgba(176, 138, 50, 0.12);
+  --accent-line: rgba(176, 138, 50, 0.4);
+  --bg: #F5F2EC;
+  --bg-2: #EBE8E4;
+  --bg-lights:
+    radial-gradient(1500px 1000px at 50% -25%, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0) 72%),
+    radial-gradient(1000px 720px at 86% 4%, rgba(255, 252, 246, 0.36), rgba(255, 252, 246, 0) 62%),
+    radial-gradient(1600px 900px at 50% 118%, rgba(33, 28, 58, 0.032), rgba(33, 28, 58, 0) 68%);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' filterUnits='userSpaceOnUse' x='0' y='0' width='180' height='180' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.62' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.46' intercept='0.7324'/%3E%3CfeFuncG type='linear' slope='0.46' intercept='0.7207'/%3E%3CfeFuncB type='linear' slope='0.46' intercept='0.6971'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+  --grain-size: 180px 180px;
+  --card-bg: rgba(255, 255, 255, 0.74);
+  --text: #1E1934;
+  --text-secondary: #545065;
+  --text-on-tint: #49455B;
+  --border: rgba(30, 25, 52, 0.1);
+  --border-ink: #1E1934;
+  --success: #3C7556;
+  --warning: #846615;
+  --danger: #9E2B33;
+  --info: #4A5A8C;
+  --info-soft: rgba(74, 90, 140, 0.08);
+  --success-soft: rgba(60, 117, 86, 0.09);
+  --danger-soft: rgba(158, 43, 51, 0.07);
+  --warning-soft: rgba(132, 102, 21, 0.1);
+  --check-bg: #1E1934;
+  --check-mark: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23FFFFFF' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+  --check-dash: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23FFFFFF' stroke-linecap='round' stroke-width='3' d='M5.6 10h8.8'/%3e%3c/svg%3e");
+  --select-caret: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23545065' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  --navbar-bg: #FEFCF5;
+  --navbar-line: rgba(176, 138, 50, 0.2);
+  --navbar-shadow: 0 14px 26px -22px rgba(30, 25, 52, 0.3);
+  --nav-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' filterUnits='userSpaceOnUse' x='0' y='0' width='180' height='180' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.62' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.38' intercept='0.8074'/%3E%3CfeFuncG type='linear' slope='0.38' intercept='0.7996'/%3E%3CfeFuncB type='linear' slope='0.38' intercept='0.7722'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+  --nav-grain-size: 180px 180px;
+  --footer-bg: rgba(245, 242, 236, 0.88);
+  --input-bg: rgba(255, 255, 255, 0.7);
+  --table-stripe: rgba(30, 25, 52, 0.035);
+  --page-header-bg: linear-gradient(135deg, rgba(30, 25, 52, 0.035), rgba(176, 138, 50, 0.065));
+  --shadow-sm: 0 1px 1px rgba(30, 25, 52, 0.05), 0 6px 16px -8px rgba(30, 25, 52, 0.1), 0 24px 48px -24px rgba(30, 25, 52, 0.07);
+  --shadow-md: 0 2px 4px rgba(30, 25, 52, 0.06), 0 12px 28px -10px rgba(30, 25, 52, 0.13), 0 32px 60px -30px rgba(30, 25, 52, 0.1);
+  --chat-msg-bg: #FCFCFA;
+  --chat-bg: #EDEAE6;
+  --transition-speed: 0.3s;
+}
+
+[data-theme=dark] {
+  --primary: #E9E6E1;
+  --primary-dark: #FFFFFF;
+  --primary-light: #D3AE55;
+  --on-ink: #17151D;
+  --on-accent: #17151D;
+  --accent: #D3AE55;
+  --accent-deep: #D8B869;
+  --accent-ink: #D3AE55;
+  --accent-soft: rgba(211, 174, 85, 0.12);
+  --accent-line: rgba(211, 174, 85, 0.38);
+  --bg: #17151D;
+  --bg-2: #1F1D25;
+  --bg-lights:
+    radial-gradient(1400px 900px at 50% -22%, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0) 70%),
+    radial-gradient(900px 640px at 88% 2%, rgba(210, 215, 235, 0.035), rgba(210, 215, 235, 0) 62%),
+    radial-gradient(1500px 860px at 50% 116%, rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0) 70%);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' filterUnits='userSpaceOnUse' x='0' y='0' width='180' height='180' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.62' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.16' intercept='0.0108'/%3E%3CfeFuncG type='linear' slope='0.16' intercept='0.0029'/%3E%3CfeFuncB type='linear' slope='0.16' intercept='0.0343'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+  --grain-size: 180px 180px;
+  --card-bg: rgba(39, 37, 45, 0.6);
+  --text: #E9E6E1;
+  --text-secondary: #B2AEBB;
+  --text-on-tint: #BDB9C5;
+  --border: rgba(233, 230, 225, 0.1);
+  --border-ink: #39363C;
+  --success: #6FAE88;
+  --warning: #D9B84E;
+  --danger: #D07A6A;
+  --info: #8A9AC4;
+  --info-soft: rgba(138, 154, 196, 0.13);
+  --success-soft: rgba(111, 174, 136, 0.13);
+  --danger-soft: rgba(208, 122, 106, 0.12);
+  --warning-soft: rgba(217, 184, 78, 0.12);
+  --check-bg: #D3AE55;
+  --check-mark: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%2317151D' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+  --check-dash: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%2317151D' stroke-linecap='round' stroke-width='3' d='M5.6 10h8.8'/%3e%3c/svg%3e");
+  --select-caret: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23B2AEBB' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  --navbar-bg: #211F27;
+  --navbar-line: rgba(211, 174, 85, 0.18);
+  --navbar-shadow: 0 14px 26px -22px rgba(0, 0, 0, 0.55);
+  --nav-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' filterUnits='userSpaceOnUse' x='0' y='0' width='180' height='180' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.62' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.16' intercept='0.05'/%3E%3CfeFuncG type='linear' slope='0.16' intercept='0.0421'/%3E%3CfeFuncB type='linear' slope='0.16' intercept='0.0735'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+  --nav-grain-size: 180px 180px;
+  --footer-bg: rgba(23, 21, 29, 0.88);
+  --input-bg: rgba(39, 37, 45, 0.7);
+  --table-stripe: rgba(233, 230, 225, 0.035);
+  --page-header-bg: linear-gradient(135deg, rgba(211, 174, 85, 0.07), rgba(233, 230, 225, 0.025));
+  --shadow-sm: 0 1px 1px rgba(0, 0, 0, 0.30), 0 6px 16px -8px rgba(0, 0, 0, 0.42), 0 24px 48px -24px rgba(0, 0, 0, 0.34);
+  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.32), 0 12px 28px -10px rgba(0, 0, 0, 0.48), 0 32px 60px -30px rgba(0, 0, 0, 0.38);
+  --chat-msg-bg: #232128;
+  --chat-bg: #17151D;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* 水墨图标 —— 全站图标来自 _icon_sprite.html 的 <symbol>，
+   页面里只写 <svg class="ic" width="18" height="18"><use href="#i-xxx"></use></svg>。
+   线宽 / 端点 / 填充在这里统一下发一次：<use> 的 shadow tree 会继承
+   宿主元素的可继承属性，所以这一条等于全站改一次。
+   2026-11-03 之前每个模板各写 <svg stroke-width="…">，同一个日历图标
+   在导航是 2.0、在空态是 1.4 —— 放大看像两个图标库。 */
+.ic {
+  vertical-align: -0.125em;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 实心图标（评级/印章类）单独一档，不继承描边 */
+.ic--solid {
+  fill: currentColor;
+  stroke: none;
+}
+
+a > .ic, li > .ic, span > .ic, strong > .ic, button > .ic {
+  margin-right: 0.3em;
+}
+
+.ic:last-child {
+  margin-right: 0;
+}
+
+/* 精灵本体：不占布局、不被读屏读到 */
+.ic-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* 主题切换：两枚图标常驻 DOM，按 data-theme 显隐 */
+.theme-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.theme-icon--sun {
+  display: none;
+}
+
+[data-theme=dark] .theme-icon--sun {
+  display: flex;
+}
+
+[data-theme=dark] .theme-icon--moon {
+  display: none;
+}
+
+.theme-toggle {
+  padding: 0;
+}
+
+/* 画布：光 + 颗粒与前端**同一份**（frontend/scss/_texture.scss）。
+   光属于整个"房间"，所以 no-repeat + fixed，不跟内容滚动。
+   ⚠ 不要再加回纸纹 / 受光宽带 / 暗角：背景一旦有大尺度明暗结构，
+     半透卡片就会在下层不同亮度上显出不同颜色 —— 一屏里每张卡片深浅不一，
+     那正是用户说的「背景很割裂」。 */
+body {
+  background-color: var(--bg);
+  background-image: var(--bg-lights), var(--grain);
+  background-repeat: no-repeat, repeat;
+  background-position: center top, 0 0;
+  background-size: auto, var(--grain-size);
+  background-attachment: fixed, scroll;
+  /* ⚠ 第十一版：正文栈原先第二位是 Noto Serif SC —— 装了思源宋体的机器上
+     正文会变成宋体，15px 下必然发虚；未装的机器落到最后的通用族 serif，
+     同样是宋体。两头都错。改无衬线栈，兜底明确写 sans-serif。 */
+  font-family: "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color var(--transition-speed), color var(--transition-speed);
+  letter-spacing: 0.02em;
+}
+
+/* 纸层为什么**不是**伪元素（第十三版）：
+   第十二版这里是 `body::after { @include tex.grain-overlay }` ——
+   灰度噪点 + mix-blend-mode: soft-light + z-index:-1。实测它从来没混上过
+   （body 背景被传播到根画布，伪元素的混合组里没有背景），实际按普通叠加
+   把整页压暗 10.8 色阶。现在纸纹直接进 body 的背景栈（tex.canvas），
+   并且是**按主题色逐通道映射**的纸色噪点，均值恒等于画布色。见 _texture.scss。 */
+main {
+  flex: 1;
+}
+
+/* 导航栏 */
+/* ⚠ 2026-11-05 第十四版：导航是「同一张纸的更亮一档」，不是「画布色 + 模糊」。
+   旧写法 rgba($canvas,.92) + blur(20px) + border-bottom 有三个问题叠在一起：
+     ① 它的底色就是画布色，而导航正下方顶着光池更亮 → 导航比纸暗 6 色阶，读作「没有光的灰带」；
+     ② blur 把纸纹糊成一片平色 → 一眼看出是另一层材质（「界面条」）；
+     ③ border-bottom 1px 墨线在暖纸上发脏，且吸顶后压着内容更明显。
+   现在：底色 = $nav-surface（同暖度、明度 +5），纹理 = 由它派生的纸纹，
+   分界只靠一条黄铜发丝线 + 极轻下投影。不要再加回 backdrop-filter。 */
+.navbar {
+  background-color: var(--navbar-bg);
+  background-image: var(--nav-grain);
+  background-repeat: repeat;
+  background-size: var(--nav-grain-size);
+  background-attachment: scroll;
+  box-shadow: inset 0 -1px 0 var(--navbar-line), var(--navbar-shadow);
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  transition: background-color var(--transition-speed);
+}
+
+/* ⚠ 2026-11-04 第十一版：中文标题改无衬线。
+   原字体栈 'Noto Serif SC', 'STSong', serif 在未装思源宋体的机器上落到
+   **SimSun 宋体**；而这几处又都带 font-weight:700 —— 宋体没有真 Bold，
+   浏览器只能用描边模拟加粗，笔画糊成一片（CDP 实测 h1 渲染字体 = SimSun）。
+   前端同步做过同样的分级：大字可留衬线，小字/UI 一律无衬线。 */
+.navbar-brand {
+  font-weight: 700;
+  font-size: 1.35rem;
+  font-family: "Inter", "Microsoft YaHei", "PingFang SC", sans-serif;
+  /* 字标用墨→金渐变：大字号，亮金可读性成立 */
+  background: linear-gradient(135deg, var(--primary-dark), var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 0.08em;
+}
+
+[data-theme=dark] .navbar-brand {
+  background: linear-gradient(135deg, var(--primary-dark), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* 品牌图标：字标是「墨→金」渐变，图标只是继承 currentColor 的话，
+   浅色下会落到纯黑 #000（既不是墨 #211C3A，也接不上渐变），
+   看着像临时贴上去的。这里显式取渐变起点色，图标与字标同源。 */
+.navbar-brand .ic {
+  color: var(--primary);
+  -webkit-text-fill-color: currentColor;
+}
+
+.nav-link {
+  color: var(--text) !important;
+  font-weight: 500;
+  font-size: 0.9rem;
+  padding: 0.5rem 1rem !important;
+  border-radius: 10px;
+  transition: all 0.25s;
+}
+
+.nav-link:hover {
+  background: rgba(27, 19, 60, 0.05);
+  color: var(--primary) !important;
+}
+
+.nav-link.active {
+  /* 2026-11-06 第十五版：原来是 brass 12% 实心浅金底。
+     全页纸族定案之后，它是整套界面里**唯一还在「另贴一块颜色」**的元件：
+     实测 R−B=21，而同一屏的纸只有 8 —— 差 13 就是「突兀」的全部内容。
+     改成**钢笔圈**：极轻墨洗 + 1px 铜线内描边。颜色仍由纸主导（R−B≈9），
+     但边界清楚，读作「在这一页」而不是「这里有一块黄色」。 */
+  background: rgba(27, 19, 60, 0.035);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+  color: var(--accent-deep) !important;
+}
+
+[data-theme=dark] .nav-link:hover {
+  background: rgba(231, 228, 220, 0.06);
+}
+
+/* 深色同构：底换成极轻白洗（不是浅金底），描边走同一枚铜线变量 ——
+   浅/深两套的「当前页」判据必须是**同一个记号**，只是取值相反。 */
+[data-theme=dark] .nav-link.active {
+  background: rgba(231, 228, 220, 0.055);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+  color: var(--accent) !important;
+}
+
+.nav-user-badge {
+  /* 原是蓝→浅蓝渐变；改为墨底金字，与主按钮同语言 */
+  background: var(--primary);
+  color: var(--accent) !important;
+  border-radius: 20px;
+  padding: 0.35rem 1rem !important;
+  font-size: 0.85rem;
+}
+
+[data-theme=dark] .nav-user-badge {
+  background: #2A2E36;
+  color: var(--accent) !important;
+}
+
+/* 「返回智能体主站」入口（2026-09-18）
+   课表系统是智能体的数据 / 服务层，导航里必须留一条回主站的路。
+   用描边胶囊而不是实心按钮：它是导航动作，不是页面主操作，
+   实心会与「注册」「打开我的课表」抢视觉重心。 */
+.nav-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: all 0.25s;
+}
+
+.nav-back:hover {
+  color: var(--accent-deep);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+[data-theme=dark] .nav-back:hover {
+  color: var(--accent);
+}
+
+.nav-back-arrow {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+/* 暗黑模式切换按钮 */
+.theme-toggle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--card-bg);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.25s;
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent-line);
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+}
+
+[data-theme=dark] .theme-toggle:hover {
+  color: var(--accent);
+}
+
+/* 卡片 */
+.card {
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  background: var(--card-bg);
+}
+
+/* 只有**可点的卡**才浮起来（2026-11-03 收窄）。
+   原先 .card:hover 一律抬 3px，于是「我的课表」整块栅格面板、搜索栏、
+   页脚卡也都在鼠标经过时抖一下 —— 一个不承载点击的面板跟着动，
+   读起来是"页面在飘"，不是"这里能点"。可点的卡统一加 .card-link。 */
+.card-link:hover,
+a:hover > .card {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--accent-line);
+}
+
+.card-header {
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  border-radius: 20px 20px 0 0 !important;
+}
+
+.card-footer {
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 20px 20px !important;
+  background: var(--card-bg);
+}
+
+/* 按钮：P10 统一为「墨底 + 纸质描边」两档。
+   primary = 墨底纸字（主操作）；outline = 纸底墨线（次要操作）。
+   金色只出现在 focus ring 与 hover 描边上，不占主色，避免抢课表的墨线秩序。 */
+.btn {
+  border-radius: 12px;
+  font-weight: 500;
+  padding: 10px 22px;
+  transition: all 0.25s;
+  border: none;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #FDFCF9;
+  box-shadow: 0 4px 14px rgba(27, 19, 60, 0.22);
+}
+
+[data-theme=dark] .btn-primary {
+  color: #16181C;
+}
+
+.btn-primary:hover {
+  background: var(--primary-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(27, 19, 60, 0.3);
+}
+
+[data-theme=dark] .btn-primary:hover {
+  background: #FFFFFF;
+}
+
+.btn-outline-primary {
+  border: 1.5px solid var(--border-ink);
+  color: var(--primary);
+  background: transparent;
+}
+
+.btn-outline-primary:hover {
+  background: var(--primary);
+  color: #FDFCF9;
+  border-color: var(--primary);
+}
+
+[data-theme=dark] .btn-outline-primary:hover {
+  color: #16181C;
+}
+
+/* 次要按钮：此前用 --text-secondary 当字色，深色卡片上只有 4.07:1（实测）。
+   边框已经把「这是次要动作」说清楚了，字色不必再让一档。 */
+.btn-outline-secondary {
+  border: 1.5px solid var(--border);
+  color: var(--text);
+  background: transparent;
+}
+
+.btn-outline-secondary:hover {
+  background: var(--bg-2);
+  color: var(--text);
+  border-color: var(--border-ink);
+}
+
+.btn-success {
+  background: var(--success);
+  color: #FDFCF9;
+  box-shadow: 0 4px 14px rgba(63, 122, 90, 0.24);
+}
+
+/* 金色主操作按钮（P10）—— 用于「加入课表」这类正向主操作。
+   文字用 --on-accent（**恒深色**），不能用 --primary ——这里我 11-04 先写错了一次，
+   记下来：--primary 在深色模式是**浅纸色**，压到亮金上实测只有 1.69:1，
+   被 _verify_timetable_pages.py 的深色小字 AA 抓到（3 页判红）。
+   正确关系是「黄铜实底 → 恒深字」，所以单独给一个不随主题反转的 token：
+     浅色：墨 #211C3A on 黄铜 #B08A32 → 5.08:1（AA）
+     深色：墨 #17151D on 亮金 #D3AE55 → 8.56:1
+   注意 8.57:1 是「黄铜当文字压在深底上」的比值，方向不同、不能混用 ——
+   两种比值都真的，但用错对象就是白搭。
+   hover 用 filter 压暗，省去再引入一个色值。 */
+.btn-gold {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 500;
+}
+
+.btn-gold:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+  filter: brightness(0.93);
+  transform: translateY(-1px);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #FDFCF9;
+  box-shadow: 0 4px 14px rgba(168, 64, 47, 0.24);
+}
+
+.btn-outline-danger {
+  border: 1.5px solid var(--danger);
+  color: var(--danger);
+  background: transparent;
+}
+
+.btn-outline-danger:hover {
+  background: var(--danger);
+  color: #FDFCF9;
+}
+
+.btn-sm {
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  border-radius: 10px;
+}
+
+.btn-lg {
+  padding: 14px 32px;
+  font-size: 1.1rem;
+  border-radius: 16px;
+}
+
+/* Bootstrap 语义色覆盖（P10 收口）
+   ─────────────────────────────────────────────────────────────
+   Bootstrap 自带的 bg-* / text-* 是饱和的蓝黄绿红，
+   与水墨基调直接冲突，且**不经过我们的 token** —— 只在模板里逐个删类是治标的
+   （20+ 处，还会被新代码重新引入）。所以在此统一映射到水墨语义色。
+   前景一律用 --on-ink：浅色模式语义色偏深 → 白字；深色模式偏亮 → 深字。 */
+.bg-primary {
+  background-color: var(--primary) !important;
+  color: var(--on-ink) !important;
+}
+
+.bg-secondary {
+  background-color: var(--text-secondary) !important;
+  color: var(--on-ink) !important;
+}
+
+.bg-success {
+  background-color: var(--success) !important;
+  color: var(--on-ink) !important;
+}
+
+.bg-warning {
+  background-color: var(--warning) !important;
+  color: var(--on-ink) !important;
+}
+
+.bg-danger {
+  background-color: var(--danger) !important;
+  color: var(--on-ink) !important;
+}
+
+.bg-info {
+  background-color: var(--info) !important;
+  color: var(--on-ink) !important;
+}
+
+.text-primary {
+  color: var(--primary) !important;
+}
+
+.text-success {
+  color: var(--success) !important;
+}
+
+.text-warning {
+  color: var(--warning) !important;
+}
+
+.text-danger {
+  color: var(--danger) !important;
+}
+
+.text-info {
+  color: var(--info) !important;
+}
+
+/* 链接色 —— Bootstrap 默认蓝，换成本站墨金体系。
+   注意：深色模式必须排除 .btn（2026-10-12 修 D8）：
+   `[data-theme="dark"] a` 优先级 (0,1,1) 高于 `.btn-gold` (0,1,0)，
+   会把金底按钮的文字从「墨字」染成「金字」—— 金底金字 ⇒ 文字隐形
+   （课程管理页「加入」按钮整片看不见）。按钮类各自定义了 color，
+   不该被全局链接色覆盖，故此处 `:not(.btn)`。 */
+a {
+  color: var(--accent-deep);
+}
+
+a:hover {
+  color: var(--primary);
+}
+
+[data-theme=dark] a:not(.btn) {
+  color: var(--accent);
+}
+
+/* 表单 */
+.form-control, .form-select {
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  padding: 10px 16px;
+  transition: all 0.25s;
+  font-size: 0.95rem;
+  background: var(--input-bg);
+  color: var(--text);
+}
+
+.form-control:focus, .form-select:focus {
+  border-color: var(--accent-deep);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+/* 下拉框的箭头：上面那条 background 简写会把 Bootstrap 的 caret
+   一起重置成 none，于是 select 长得跟文本框一模一样（用户点开才发现
+   是选项）。这里用 token 把箭头补回来，细线色随深浅模式走。 */
+.form-select {
+  --bs-form-select-bg-img: var(--select-caret);
+  background-image: var(--select-caret);
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 15px 12px;
+  padding-right: 2.5rem;
+}
+
+.form-label {
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 0.35rem;
+}
+
+/* 复选框 / 单选框：勾选态换成墨金，未勾选态跟着输入框走 */
+.form-check-input {
+  border-color: var(--border);
+  background-color: var(--input-bg);
+}
+
+.form-check-input:checked,
+.form-check-input:indeterminate {
+  background-color: var(--check-bg);
+  border-color: var(--check-bg);
+}
+
+.form-check-input:checked[type=checkbox] {
+  --bs-form-check-bg-image: var(--check-mark);
+}
+
+/* 半选态：Bootstrap 自带的短横是深色的，压在 --check-bg 的墨底上完全看不见 ——
+   只给背景色不给短横，半选会渲染成一个纯色方块，比默认样式更糟。 */
+.form-check-input:indeterminate {
+  --bs-form-check-bg-image: var(--check-dash);
+}
+
+.form-check-input:focus {
+  border-color: var(--accent-deep);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.form-check-label {
+  color: var(--text);
+}
+
+/* 长表单分组：14 个字段一屏铺下来，人会找不到「上课时间」在哪。
+   每个分组用一条金色短线起头 + 上分组的一根细分割线，
+   组内仍是 row g-3 栅格，视觉上只是被「装进了格子」。 */
+.form-section + .form-section {
+  margin-top: 1.6rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--border);
+}
+
+.form-section__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.9rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+}
+
+.form-section__title::before {
+  content: "";
+  width: 14px;
+  height: 1px;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+/* 提示 */
+.alert {
+  border-radius: 14px;
+  border: none;
+  font-size: 0.95rem;
+  /* 文字一律走墨色：语义靠底色与描边表达，不靠给正文染色 ——
+     浅蓝底配深蓝字在纸面上跳得太厉害，且深色模式下几乎不可读。 */
+  color: var(--text);
+}
+
+.alert > strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.alert-info {
+  --bs-alert-color: var(--text);
+  --bs-alert-bg: var(--info-soft);
+  background-color: var(--info-soft);
+}
+
+.alert-success {
+  --bs-alert-color: var(--text);
+  --bs-alert-bg: var(--success-soft);
+  background-color: var(--success-soft);
+}
+
+.alert-danger {
+  --bs-alert-color: var(--danger);
+  --bs-alert-bg: var(--danger-soft);
+  background-color: var(--danger-soft);
+}
+
+.alert-warning {
+  --bs-alert-color: var(--text);
+  --bs-alert-bg: var(--warning-soft);
+  background-color: var(--warning-soft);
+}
+
+/* 徽章 */
+.badge {
+  font-weight: 500;
+  padding: 0.4em 0.75em;
+}
+
+/* 星期 / 时间标记 —— 金色系。
+   星期是「时间语境」的标记，按本站约定用金（与课表单双周金线同语言），
+   而不是用 Bootstrap 的 bg-primary（蓝）。 */
+.badge-week {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  border: 1px solid var(--accent-line);
+  font-weight: 500;
+}
+
+[data-theme=dark] .badge-week {
+  color: var(--accent);
+}
+
+/* 表格 */
+.table {
+  color: var(--text);
+}
+
+.table th {
+  font-weight: 600;
+  font-size: 0.9rem;
+  border-bottom-width: 2px;
+  border-color: var(--border);
+}
+
+.table td {
+  vertical-align: middle;
+  border-color: var(--border);
+}
+
+.table-bordered {
+  border-color: var(--border);
+}
+
+[data-theme=dark] .table td,
+[data-theme=dark] .table th {
+  background: var(--card-bg);
+}
+
+/* 页脚 */
+.site-footer {
+  background: var(--footer-bg);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--border);
+  padding: 28px 0;
+  margin-top: 80px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  transition: background var(--transition-speed);
+}
+
+.site-footer a {
+  color: var(--accent-deep);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.site-footer a:hover {
+  text-decoration: underline;
+}
+
+[data-theme=dark] .site-footer a {
+  color: var(--accent);
+}
+
+/* 页面标题 */
+.page-header {
+  background: var(--page-header-bg);
+  border-radius: 20px;
+  padding: 28px 32px;
+  margin-bottom: 28px;
+  border: 1px solid var(--border);
+  transition: background var(--transition-speed);
+}
+
+/* 空状态 */
+.empty-state {
+  padding: 60px 20px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.empty-state .icon {
+  font-size: 3rem;
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+
+/* 统计卡片（P10 收口）
+   原先各页面用**内联渐变**（蓝/灰蓝/橙/绿）提供底色，绕过了 token，
+   改配色时成了漏网之鱼。现在底色统一由 CSS 给，
+   模板里只留内容 —— 想改色只改这一处。 */
+.stat-card {
+  border-radius: 20px;
+  padding: 24px;
+  text-align: center;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  transition: all 0.3s;
+}
+
+.stat-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent-line);
+  box-shadow: var(--shadow-sm);
+}
+
+.stat-card .stat-value {
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.stat-card .stat-label {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+/* Bootstrap暗色模式文字覆盖 */
+[data-theme=dark] .text-muted {
+  color: var(--text-secondary) !important;
+}
+
+[data-theme=dark] .text-dark {
+  color: var(--text) !important;
+}
+
+[data-theme=dark] .card-title {
+  color: var(--text) !important;
+}
+
+[data-theme=dark] .text-body {
+  color: var(--text) !important;
+}
+
+[data-theme=dark] strong {
+  color: var(--text);
+}
+
+[data-theme=dark] .badge.bg-light {
+  background: #2A2E36 !important;
+  color: var(--text) !important;
+}
+
+[data-theme=dark] .badge.bg-warning {
+  background: var(--warning) !important;
+  color: var(--bg) !important;
+}
+
+[data-theme=light] .bg-light {
+  background-color: var(--bg-2) !important;
+}
+
+[data-theme=dark] .bg-light {
+  background-color: #22252B !important;
+  color: var(--text) !important;
+}
+
+/* 下拉菜单暗色适配 */
+[data-theme=dark] .dropdown-menu {
+  background: #1F2228;
+  border-color: var(--border);
+}
+
+[data-theme=dark] .dropdown-item {
+  color: var(--text);
+}
+
+[data-theme=dark] .dropdown-item:hover {
+  background: rgba(227, 192, 90, 0.12);
+  color: var(--accent);
+}
+
+[data-theme=dark] .dropdown-divider {
+  border-color: var(--border);
+}
+
+[data-theme=dark] .dropdown-item-text {
+  color: var(--text-secondary) !important;
+}
+
+[data-theme=dark] .list-group-item {
+  background: var(--card-bg);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* 响应式 */
+@media (max-width: 768px) {
+  .navbar-brand {
+    font-size: 1.1rem;
+  }
+  .page-header {
+    padding: 20px;
+  }
+  .card {
+    border-radius: 16px;
+  }
+}
+/* 窄屏下品牌 + 返回入口 + 汉堡按钮会同排，把返回入口收成纯箭头，
+   避免挤压换行（链接本身仍在，只隐藏文字） */
+@media (max-width: 575px) {
+  .nav-back {
+    padding: 0.3rem 0.6rem;
+  }
+  .nav-back-label {
+    display: none;
+  }
+}
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-in {
+  animation: fadeInUp 0.5s ease forwards;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   细节层（2026-11-03）
+   -----------------------------------------------------------
+   这一段只做「手感」，不改信息结构。三件事：
+   ① 键盘可见性：全站统一的焦点环（此前只有表单输入框有，
+      链接与按钮在 Tab 走到时几乎看不出来）；
+   ② 滚动条：Chrome 默认的浅灰宽条在宣纸底上是很重的一道边；
+   ③ 数字：课时、周次、积分一律等宽数字，竖排不对齐就显廉价。
+   ═══════════════════════════════════════════════════════════ */
+/* ① 焦点环 —— 只在键盘导航时出现（鼠标点击不弹环，避免满屏金边）。
+   用 outline 而非 box-shadow：不占盒模型，也不会被 overflow:hidden 裁掉。 */
+:focus-visible {
+  outline: 2px solid var(--accent-deep);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+[data-theme=dark] :focus-visible {
+  outline-color: var(--accent);
+}
+
+/* 表单自己已有金色 focus ring（见 .form-control:focus），不重复画 */
+.form-control:focus-visible,
+.form-select:focus-visible {
+  outline: none;
+}
+
+/* 跳到正文：键盘用户第一个 Tab 就会看到，视觉用户永远看不到 */
+.skip-link {
+  position: absolute;
+  left: 50%;
+  top: -60px;
+  transform: translateX(-50%);
+  z-index: 2000;
+  padding: 0.5rem 1.1rem;
+  border-radius: 0 0 12px 12px;
+  background: var(--primary);
+  /* ⚠ 不能写死 #FDFCF9：深色模式下 --primary 反转为浅纸色，
+     写死的白字就贴在同色背景上（实测 1.38:1，完全看不见）。 */
+  color: var(--on-ink);
+  font-size: 0.85rem;
+  text-decoration: none;
+  transition: top 0.18s ease;
+}
+
+.skip-link:focus {
+  top: 0;
+  color: var(--on-ink);
+}
+
+/* ② 滚动条：细、无箭头、与纸面同族。
+   课表在窄屏是横向滚动的，默认滚动条会压住最后一行。 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ③ 等宽数字 */
+.num, .tt-grid, .stat-card .stat-value, .rank-num, .badge {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ④ Bootstrap 的 body 色要接到本站 token 上（2026-11-03，真缺陷）
+   Bootstrap 5.3 的 `.card { color: var(--bs-body-color) }`，而
+   `--bs-body-color` 默认 #212529，且只在 `data-bs-theme=dark` 时翻转。
+   本站用的是 `data-theme`，于是深色模式下**所有卡片里没有显式指定颜色的
+   文字被钉成近黑色** —— 排行榜的「0 分」在墨底上直接消失。
+   把 bs 的语义变量映射到本站 token 后，深浅两套自动跟随。 */
+:root,
+[data-theme=dark] {
+  --bs-body-color: var(--text);
+  --bs-body-bg: var(--bg);
+  --bs-border-color: var(--border);
+  --bs-emphasis-color: var(--text);
+  --bs-secondary-color: var(--text-secondary);
+}
+
+.card, .list-group-item, .modal-content, .offcanvas, .dropdown-menu {
+  color: var(--text);
+}
+
+/* ⑤ 结构性链接不该变成金色
+   深色模式下 `[data-theme="dark"] a:not(.btn)`（权重 0,2,1）会把
+   「整行可点」的结构件也染成 --accent —— 于是数据带的 22、课程行的课名
+   全成了金色，一页到处都是强调色，等于没有强调。
+   这里只把结构性链接的 color 抢回继承值。 */
+[data-theme=dark] a.data-strip__cell,
+[data-theme=dark] a.course-row,
+[data-theme=dark] a.course-row:hover {
+  color: inherit;
+}
+
+/* 跳到正文的入口也要抢回来：它自带 --primary 背景，
+   深色下 --primary 是浅纸色，再被染成金 → 1.38:1，等于消失。
+   正常状态下它在视口外，只有键盘 Tab 过来才现身 —— 正是最不能瞎的那个。 */
+[data-theme=dark] a.skip-link,
+[data-theme=dark] a.skip-link:focus {
+  color: var(--on-ink);
+}
+
+/* ── 数据带（首页统计条）──
+   三张等宽大卡各放一个数字，是「用容器包装信息」而不是「让信息自己站住」。
+   改成一条带：一个面、两条极淡的分隔、左对齐的数字 + 标签，
+   同宽时读数快一倍，也不再和下面的内容卡抢注意力。 */
+.data-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card-bg);
+  overflow: hidden;
+}
+
+.data-strip__cell {
+  padding: 20px 24px;
+  text-decoration: none;
+  color: inherit;
+  transition: background-color 0.2s ease;
+}
+
+.data-strip__cell + .data-strip__cell {
+  border-left: 1px solid var(--border);
+}
+
+a.data-strip__cell:hover {
+  background: var(--bg-2);
+  color: inherit;
+}
+
+.data-strip__value {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.data-strip__label {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 575px) {
+  .data-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .data-strip__cell {
+    padding: 14px 12px;
+  }
+  .data-strip__value {
+    font-size: 1.5rem;
+  }
+  .data-strip__label {
+    font-size: 0.72rem;
+  }
+}
+/* ── 首页 Hero ──
+   墨色标题 + 一道 32px 金线。金线是整页唯一的装饰：
+   它替代了原先裁在文字上的渐变（渐变会把笔画收尾削掉，也让标题
+   和导航字标抢同一套语言）。 */
+.hero {
+  text-align: center;
+  padding: 3rem 0 2.6rem;
+}
+
+.hero__title {
+  margin: 0;
+  /* 33~49px 大字，但 700 在宋体上是合成加粗，仍会糊 → 走无衬线 */
+  font-family: "Inter", "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-size: clamp(2.1rem, 4.6vw, 3.05rem);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--text);
+  /* 中文标题最后一字的字距会在右侧多出一格，回移半格使视觉居中 */
+  text-indent: 0.14em;
+}
+
+.hero__rule {
+  display: block;
+  width: 32px;
+  height: 2px;
+  margin: 1.1rem auto 0.95rem;
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+.hero__lede {
+  margin: 0 0 1.7rem;
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.06em;
+}
+
+.hero__actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 575px) {
+  .hero {
+    padding: 2rem 0 1.8rem;
+  }
+  .hero__lede {
+    margin-bottom: 1.3rem;
+  }
+}
+/* 登录 / 注册：与首页共用「标题 + 一道金线」的语汇，
+   让身份页不像一个与全站无关的默认 Bootstrap 表单。 */
+.auth-title {
+  margin: 0;
+  text-align: center;
+  font-family: "Inter", "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-size: 1.32rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text);
+}
+
+.auth-rule {
+  width: 26px;
+  margin: 0.8rem auto 1.7rem;
+}
+
+.auth-card {
+  border-radius: 22px;
+}
+
+/* ── 面板头 / 列表行（首页与课程页共用）──
+   标题左对齐、口径与动作靠右，一条水平线解决「这块是什么、能做什么」。 */
+.panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.panel-note {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.panel-link {
+  font-size: 0.78rem;
+  color: var(--accent-deep);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.panel-link:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+[data-theme=dark] .panel-link {
+  color: var(--accent);
+}
+
+[data-theme=dark] .panel-link:hover {
+  color: var(--text);
+}
+
+.panel-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-family: "Inter", "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.panel-empty {
+  padding: 2rem 1.5rem;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+/* 排行榜行：名次是排行榜真正的信息，所以给数字（这不是装饰编号，是序） */
+.rank-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 1.35rem;
+  border-top: 1px solid var(--border);
+}
+
+.rank-row:first-child {
+  border-top: none;
+}
+
+.rank-row.is-me {
+  background: var(--accent-soft);
+}
+
+.rank-num {
+  width: 1.4em;
+  text-align: right;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.rank-num.is-top {
+  color: var(--accent-deep);
+}
+
+[data-theme=dark] .rank-num.is-top {
+  color: var(--accent);
+}
+
+.rank-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.rank-points {
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-unit {
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+  margin-left: 1px;
+}
+
+.rank-foot {
+  margin-top: auto;
+  padding: 0.6rem 1.35rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg-2);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  border-radius: 0 0 20px 20px;
+}
+
+.rank-foot__mine strong {
+  color: var(--text);
+  font-size: 0.92rem;
+  margin-left: 2px;
+}
+
+.rank-foot__hint {
+  font-size: 0.74rem;
+}
+
+/* 公开课程行：色条 = 这门课在课表里的颜色（同一门课到哪都一个色） */
+.course-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.6rem 1.35rem;
+  border-top: 1px solid var(--border);
+  text-decoration: none;
+  color: inherit;
+  transition: background-color 0.18s ease;
+}
+
+.course-row:first-child {
+  border-top: none;
+}
+
+.course-row:hover {
+  background: var(--bg-2);
+  color: inherit;
+}
+
+.course-row__hue {
+  width: 3px;
+  height: 26px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  background: var(--accent-line);
+}
+
+.course-row__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.course-row__name {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.course-row__meta {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 行内元信息图标（课程行 / 移出确认页）：.76rem 的小字配 12px 图标，
+   线宽要提到 2 —— 1.7 在 12px 下只剩 0.85px，屏幕上会淡到看不见；
+   不透明度压到 .8 让它退到文字后面，图标负责定位，不该比信息本身更抢眼。 */
+.meta-ic {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2;
+  opacity: 0.8;
+  margin-right: 0.24rem;
+}
+
+.course-row__go {
+  color: var(--text-secondary);
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.course-row:hover .course-row__go {
+  opacity: 1;
+  transform: translateX(2px);
+  color: var(--accent-deep);
+}
+
+/* ── 课程页：筛选条与卡片细节（2026-11-03）── */
+.course-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.course-filter__search {
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.course-filter__search > .ic {
+  position: absolute;
+  left: 0.72rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  pointer-events: none;
+  margin: 0;
+}
+
+.course-filter__search .form-control {
+  padding-left: 2.15rem;
+}
+
+.course-filter__sem {
+  width: auto;
+  min-width: 9rem;
+}
+
+/* 中性小标（星期、状态）：比徽章安静一档，不参与配色竞争 */
+.chip-soft {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-2);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  line-height: 1.7;
+  white-space: nowrap;
+}
+
+.course-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.course-meta__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.course-meta__row > .ic {
+  margin-top: 0.17rem;
+}
+
+.course-meta__row > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.course-desc {
+  margin: 0.5rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.62;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.course-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border);
+}
+
+.course-flag {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.course-flag::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 0.35rem;
+  border-radius: 2px;
+  background: var(--border);
+  vertical-align: middle;
+}
+
+.course-flag.is-public::before {
+  background: var(--success);
+}
+
+.course-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+/* 图标按钮：破坏性动作不再占一整块红色描边。
+   一屏 21 张课卡就是 21 个红框 —— 那不是「小心」，那是噪声。
+   常态低对比，悬停/聚焦才显色；title + aria-label 保证可达。 */
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.btn-icon:hover {
+  color: var(--text);
+  background: var(--bg-2);
+  border-color: var(--border);
+}
+
+.btn-icon--danger:hover {
+  color: var(--danger);
+  background: rgba(168, 64, 47, 0.08);
+  border-color: rgba(168, 64, 47, 0.32);
+}
+
+[data-theme=dark] .btn-icon--danger:hover {
+  background: rgba(208, 122, 106, 0.14);
+}

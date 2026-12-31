@@ -1,0 +1,30 @@
+{% comment %}
+单个表单字段 —— Bootstrap 5 结构。
+
+用法：
+  {% for field in form %}{% include "schedule_app/_field.html" %}{% endfor %}
+
+所有 widget 的 class（form-control / form-select / form-check-input）
+由 forms.BootstrapMixin 在表单层注入，这里只负责 label / 帮助文本 / 错误。
+
+⚠️ 这段说明必须用 comment 块。写成多行 {# ... #} 时 Django 不把它当注释，
+块内的 include 标签会被真正解析 —— 本文件 include 自身，直接 RecursionError
+（2026-10-26 实测踩中，与踩坑清单第 9 条同根因）。
+{% endcomment %}
+{% if field.field.widget.input_type == "checkbox" %}
+  <div class="form-check mb-3">
+    {{ field }}
+    <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {% if field.help_text %}<div class="form-text small">{{ field.help_text }}</div>{% endif %}
+    {% for e in field.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+  </div>
+{% else %}
+  <div class="mb-3">
+    <label class="form-label" for="{{ field.id_for_label }}">
+      {{ field.label }}{% if field.field.required %}<span class="text-danger"> *</span>{% endif %}
+    </label>
+    {{ field }}
+    {% if field.help_text %}<div class="form-text small">{{ field.help_text }}</div>{% endif %}
+    {% for e in field.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+  </div>
+{% endif %}

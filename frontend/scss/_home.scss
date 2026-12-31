@@ -1,0 +1,303 @@
+// =========================================================
+// ④ home —— 首页专有区块 + 全站卡片基类
+// =========================================================
+
+// ═══ 粒子层（全屏 fixed）+ 落位区 ═══
+// canvas 覆盖整个视口；画布就是舞台（涵尊 2026-10-02：不加深色背景块，
+// 深色块与画布违和）。逻辑见 js/home-particles.js。
+// ═══ 点阵衬层（全屏 fixed，落在粒子之下）═══
+// 极淡墨点方格 + 光标隆起。静息态读作"质感"而非图案；无 glow / sparkle。
+// 与 #hero-canvas 同为 z-index:0，靠 DOM 顺序决定上下。
+#hero-dots,
+#hero-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+}
+
+#hero-dots { transition: opacity 0.3s var(--ease); }
+#hero-canvas { transition: opacity 0.45s var(--ease); }
+
+.hero-stage {
+  position: relative;
+  width: 100%;
+  // 2026-10-03 版式自检：原 clamp(380px,58vh,620px) 在 1440×900 下高 522px，
+  // 而粒子字只占 160px —— 上下各空 181px，读作"没有意图的虚空"。
+  // 收到 51vh 后粒子字中心位置几乎不变，腾出的空间交给 .hero 的上下留白。
+  height: clamp(320px, 51vh, 520px);
+  margin-top: 0.4rem;
+}
+
+// ── 中心文案 ──────────────────────────────────────────────
+.hero {
+  // 原 `.hero` 没有 padding → 大标题盒顶紧贴导航盒底（间距 0），
+  // 首屏第一眼就是"标题被导航压着"。
+  padding: 2rem 0 1.25rem;
+}
+
+.hero-words {
+  text-align: center;
+  padding: 0 0.35rem;
+  position: relative;
+  z-index: 2;
+  // 改成 <h1> 后要清掉 UA 的 margin —— 否则 hero 高度凭空多 40px。
+  margin: 0;
+  font-weight: inherit;
+}
+
+.hw-line {
+  display: block;
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-size: var(--fs-display);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  white-space: nowrap;
+  // ⚠️ 2026-11-04 第十三版：**给墨加一点点「墨量」**。
+  //    中文落到的 SimSun 只有 1px 横画，54px 时按轮廓渲染，抗锯齿后是半透明灰边 ——
+  //    用户读作「字体不够清晰 / 油墨效果不好」。它不糊，是**太淡**。
+  //    0.5px 描边（= 每侧 0.25px）是印刷里的 ink gain：笔画里 100% 覆盖的像素变多，
+  //    边缘那圈灰边被吃掉。实测笔画核心从 96 降到 82，边缘梯度 106 → 118。
+  //    ⚠️ 别超过 0.6px：再粗就把宋体的横细竖粗抹平，字开始糊。
+  -webkit-text-stroke: 0.5px currentColor;
+
+  // ⚠️ 2026-11-04 第十版：删掉 `em` 的斜体 + 金色。
+  //    实测这是两条「生成感」的标准动作：
+  //      ① 标题里只把**一个词**换成斜体/换字面/换色 —— 强调该由词本身承担；
+  //      ② 一个标题里混两种字面，读起来像两句话被硬拼在一起。
+  //    现在的口径：整个 h1 一种字面、一种墨色。黄铜色退到粒子场里 ——
+  //    那是首屏唯一该花掉「一个强调」的地方。
+  em { font-style: normal; color: inherit; }
+}
+
+// 首屏第二行：与主标题**同字号**。
+// ⚠️ 第十版先试过 54 → 28（落差 1.9 倍）。实测读起来像「标题 + 副标」，
+//    可这两行本来是一句话（「你和目标之间 / 只差一点课隙」），
+//    把一句话劈成两种字号，语法上就断了。
+//    同字号后整块是一个**两行的断言**，视觉重量一次给足；
+//    层级交给下面的 19px 导语去分（54 / 19 两级，中间不夹第三级）。
+.hw-sub {
+  display: block;
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-size: var(--fs-display);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  white-space: nowrap;
+  margin-top: 0.08em;
+  -webkit-text-stroke: 0.5px currentColor; // 同 .hw-line（两行是同一句话，墨量必须一致）
+}
+
+// ── 首屏导语 ──────────────────────────────────────────────
+// ⚠️ 2026-11-04 第十版：从底部搬到标题正下方 32px 处。
+//    改前它压在按钮上方，离 h1 有 400px 远 —— 首屏读到的只有一句「诗」，
+//    没人知道这产品是干什么的（检查器判 name-only-title）。
+//    行宽收到 26rem，正好两行，不会甩到 80 字以上。
+.hero-lead {
+  max-width: 26rem;
+  margin: 1.9rem auto 0;
+  padding: 0 1.5rem;
+  text-align: center;
+  font-size: var(--fs-lead);
+  line-height: 1.62;
+  color: var(--ink-soft);
+
+  em { font-style: normal; color: var(--ink); }
+}
+
+// ── Hero CTA ──────────────────────────────────────────────
+.hero-cta {
+  display: flex;
+  justify-content: center;
+  padding: 0 1.5rem 1.5rem;
+}
+
+// ═══ 区块通用 ═══
+// ═══ 粒子与文字的层级 ═══
+// ⚠️ 曾经用「整块底色遮挡」把文字块抬到画布之上 —— 太粗：卡片、标题带里的
+//    粒子被整块挡掉，画面成了大片空白（涵尊：「只在文字字体处做分层」）。
+//    现在改为**字形级遮罩**（JS 侧 range-mask），所以这里不需要任何层级规则。
+//
+// 2026-11-04 第九版：4.5rem → 3.4rem。
+// 两屏之间原本有 4.5×2=144px 的纯空白，加上 section-head 的 2.5rem，
+// 滚动时会出现整屏只有一行字的时刻 —— 这就是「空」的纵向来源。
+// 3.4rem 是「一段落结束、下一段开始」的最小可读间隔，再小就粘在一起。
+.section { padding: 3.4rem 0; }
+
+.section-head {
+  text-align: center;
+  max-width: 32rem;
+  margin: 0 auto 2.2rem;
+
+  h2 { font-size: var(--fs-head); margin-bottom: 0.7rem; line-height: 1.24; }
+  p { color: var(--ink-soft); font-size: var(--fs-lead); line-height: 1.55; }
+}
+
+// ── 卡片基类（P10 统一，第十版去阴影/去描边）──────────────
+// 全站三处"卡片"：.panel（控制台/工作台，带标题栏）· .value-card（首页价值带）
+// · .capsule-item（首页能力表）。
+//
+// ⚠️ 2026-11-04 第十版：**删掉 box-shadow 与 1px 描边**。
+//    改前首页有 9 个元素带静止阴影、7 个 1px 描边盒子 —— 实测判 2 项 FAIL。
+//    静止的东西不该有影子：影子只属于真正浮起来的层（菜单、弹窗、吸顶条）。
+//    分面靠**色阶**（--paper 比 --bg 亮约 8 个色阶）与留白，不靠线与影。
+//    唯一保留描边的是 .panel —— 它直接压在画布上，需要一个边界。
+.panel,
+.value-card {
+  background: var(--paper);
+  border-radius: var(--r-lg);
+}
+
+// 控制台/工作台的面板：描边保留（它直接坐在画布上，没有描边就散了）。
+// 描边是发丝级（--border 合成后实测 1.22:1），不是黑框。
+.panel { border: 1px solid var(--border); }
+
+// ── 价值三卡 → 一条共享面层的三栏带 ────────────────────────
+// 改前三张独立白卡：同圆角、同阴影、同尺寸 —— 就是「SaaS 卡片包」的标准长相。
+// 现在合并成**一块**面层，靠栏间距分隔。盒数 7 → 1。
+.value-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--paper);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+.value-card {
+  padding: 2.1rem 1.9rem 2.3rem;
+  background: none;
+  border-radius: 0;
+
+  // 2026-11-04 第十版：三栏之间补一条发丝线。
+  // 改前 gap 为 0、卡片无边框、底色只在父层 —— 三列文字浮在同一块浅面上，
+  // 没有任何结构线索，读作「一大片淡色板子上飘着三段字」。
+  // 分隔线与 .kpi 数据带同一套（1px var(--border)，压在纸上 1.22:1），
+  // 两处语言一致：**靠极轻的线分栏，不靠阴影或色块**。
+  & + & { border-left: 1px solid var(--border); }
+
+  // ⚠️ 改前有 :hover 上浮 3px。这三张卡**不可点击**，上浮是假交互承诺，
+  //    手会以为能点进去。非交互元素不给 hover 位移。
+  // ⚠️ 第十一版：19px 中文标题原本继承 h3 的 --font-title → 落到宋体发虚。
+  h3 {
+    font-family: var(--font-head);
+    font-size: var(--fs-lead);
+    margin-bottom: 0.6rem;
+    line-height: 1.4;
+  }
+  p { color: var(--ink-soft); font-size: var(--fs-body); line-height: 1.72; }
+}
+
+// ── 能力四项 → 规格表（2 列 × 2 行，左键右值）───────────────
+// 改前是 4 张同款小卡，与上面三卡的版式同构 —— 相邻两块共用一种构图，
+// 滚动时读作「同一团东西的复制」。
+//
+// 为什么是 2 列而不是 1 列：单列时每行只有约 300px 文字，
+// 右半边整片空着（检查器会判「内容挤在一侧」）。2 列把 1040px 的容器
+// 填满，四段说明各占一格，右侧不再有大块空洞。
+.capsule-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  column-gap: 3rem;
+  row-gap: 2.1rem;
+  align-items: start;
+  // ⚠️ 与 .value-card 的左右内距对齐（1.9rem）。
+  //    不加这一句，规格表的条目名会从容器边缘起排，而上面三栏带里的文字
+  //    因为卡片内距而内缩 30px —— 两块内容出现**两条左边缘**，
+  //    眼睛会读成「没对齐」，说不清哪里不对但就是不舒服。
+  padding: 0 1.9rem;
+}
+
+.spec-row {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr;
+  column-gap: 1.5rem;
+  align-items: baseline;
+
+  p {
+    color: var(--ink-soft);
+    font-size: var(--fs-body);
+    line-height: 1.72;
+  }
+}
+
+.ci-title {
+  font-family: var(--font-head);   // 19px 中文，见 _tokens.scss 的分级说明
+  font-size: var(--fs-lead);
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+// CTA
+.cta-band h2 { margin-bottom: 1.6rem; }
+
+// 页脚
+// ⚠️ 去掉 border-top：一条横贯全宽的 1px 细线是最廉价的分隔。
+//    页脚靠留白与更浅的墨色退出画面，不靠画线。
+.foot {
+  padding: 2.6rem 0 3rem;
+
+  .container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: var(--fs-meta);
+    color: var(--ink-faint);
+  }
+}
+
+.foot-note { font-style: italic; }
+
+// ── 动效 ──────────────────────────────────────────────────
+// 两层机制，同一份初始态：
+//   ① 没有 GSAP（脚本没加载 / 被拦）：home.js 的 IntersectionObserver 加 .in-view，
+//      靠这里的 CSS transition 进场 —— 内容永远会出来。
+//   ② 有 GSAP：这里只负责把元素**藏住**（opacity:0），动画交给 home-motion.js。
+//      必须同时把 transition 关掉 —— 否则 GSAP 每帧写内联样式，CSS 又去插值，
+//      两边抢同一个属性，结果是拖泥带水的「慢动作」，不是编排。
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
+
+  &.in-view { opacity: 1; transform: none; }
+}
+
+html.has-gsap .reveal { transition: none; }
+
+@media (max-width: 768px) {
+  .hero-stage { height: clamp(300px, 52vh, 420px); }
+  .hero-words { padding: 0 0.8rem; }
+  // 移动端也守住级数：display 落到约 32px，**两行同字号**（同步收）。
+  .hw-line { font-size: clamp(1.75rem, 8vw, 2rem); }
+  .hw-sub { font-size: clamp(1.75rem, 8vw, 2rem); }
+  .hero-lead { font-size: var(--fs-body); margin-top: 1.4rem; }
+
+  // 三栏带 → 单栏堆叠。
+  // ⚠️ 不用「一块面层 + 1px 分隔线」：分隔线在窄屏上会变成三条横贯的细线，
+  //    实测被判 hairline。窄屏改成三块独立面层 + 间距，分隔靠色阶不靠线。
+  .value-grid { grid-template-columns: 1fr; gap: 1rem; background: none; }
+  .value-card {
+    padding: 1.7rem 1.6rem;
+    background: var(--paper);
+    border-radius: var(--r-lg);
+    // 窄屏是堆叠，桌面那条「分栏竖线」必须清掉，否则每张卡左边挂着一条废线
+    & + & { border-left: none; }
+  }
+
+  // 规格表 → 单列，条目名压在说明上方
+  .capsule-list { grid-template-columns: 1fr; row-gap: 1.6rem; }
+  .spec-row { grid-template-columns: 1fr; row-gap: 0.3rem; column-gap: 0; }
+
+  .foot .container { flex-direction: column; gap: 0.3rem; text-align: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reveal { opacity: 1 !important; transform: none !important; }
+}

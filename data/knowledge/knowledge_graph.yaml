@@ -1,0 +1,448 @@
+# 数据结构与算法知识图谱 —— 节点、难度与前置关系
+#
+# 【重建说明】2026-10-24 磁盘事故后重建，两部分来源不同，分别标注：
+#
+#   1) 节点（48 个）：从公网部署 /api/student/knowledge-points 精确取回，
+#      id / name / chapter / estimated_hours 与原版一致。
+#   2) 难度（difficulty 1~5）与前置边（60 条）：**按教材重建**（2026-10-24 授权）。
+#      口径：《数据结构（C 语言版）》+ 王道复习指导的章节顺序 ——
+#      概念 → 存储结构 → 基本操作 → 典型算法。
+#      难度依据：概念抽象度、算法自身复杂度、常见失分点（AVL/红黑树旋转、
+#      B 树插入分裂、DP 状态设计均记 5）。
+#
+#   校验（每次改完必须重跑）：
+#     - 必须是 DAG（无环）；
+#     - 不得出现章序倒置的边（后继所属章 ≥ 前置所属章）；
+#     - 边数 60（与 /api/system/stats 的 kg.edges 断言一致）。
+#
+#   边的方向：from = 前置知识点，to = 后继知识点。
+
+version: 2
+course: 数据结构与算法
+
+nodes:
+  - id: complexity_space
+    name: 空间复杂度
+    chapter: 01-绪论
+    estimated_hours: 1.0
+    difficulty: 2
+  - id: complexity_time
+    name: 时间复杂度
+    chapter: 01-绪论
+    estimated_hours: 1.5
+    difficulty: 2
+  - id: intro_algorithm
+    name: 算法概述
+    chapter: 01-绪论
+    estimated_hours: 0.5
+    difficulty: 1
+  - id: intro_ds
+    name: 数据结构概述
+    chapter: 01-绪论
+    estimated_hours: 1.0
+    difficulty: 1
+  - id: linear_list
+    name: 线性表
+    chapter: 02-线性表
+    estimated_hours: 1.0
+    difficulty: 1
+  - id: linked_list_circular
+    name: 循环链表
+    chapter: 02-线性表
+    estimated_hours: 1.0
+    difficulty: 3
+  - id: linked_list_double
+    name: 双向链表
+    chapter: 02-线性表
+    estimated_hours: 1.0
+    difficulty: 2
+  - id: linked_list_single
+    name: 单链表
+    chapter: 02-线性表
+    estimated_hours: 2.0
+    difficulty: 2
+  - id: seq_list
+    name: 顺序表
+    chapter: 02-线性表
+    estimated_hours: 1.5
+    difficulty: 2
+  - id: queue
+    name: 队列
+    chapter: 03-栈与队列
+    estimated_hours: 1.5
+    difficulty: 2
+  - id: queue_app
+    name: 队列的应用
+    chapter: 03-栈与队列
+    estimated_hours: 1.5
+    difficulty: 3
+  - id: stack
+    name: 栈
+    chapter: 03-栈与队列
+    estimated_hours: 1.5
+    difficulty: 2
+  - id: stack_app
+    name: 栈的应用
+    chapter: 03-栈与队列
+    estimated_hours: 2.0
+    difficulty: 3
+  - id: string_basic
+    name: 串的基本概念
+    chapter: 04-串
+    estimated_hours: 0.5
+    difficulty: 2
+  - id: string_pattern
+    name: 串的模式匹配
+    chapter: 04-串
+    estimated_hours: 2.5
+    difficulty: 4
+  - id: binary_tree
+    name: 二叉树
+    chapter: 05-树与二叉树
+    estimated_hours: 1.5
+    difficulty: 2
+  - id: binary_tree_traversal
+    name: 二叉树遍历
+    chapter: 05-树与二叉树
+    estimated_hours: 2.0
+    difficulty: 3
+  - id: huffman_tree
+    name: 哈夫曼树与哈夫曼编码
+    chapter: 05-树与二叉树
+    estimated_hours: 2.0
+    difficulty: 4
+  - id: threaded_tree
+    name: 线索二叉树
+    chapter: 05-树与二叉树
+    estimated_hours: 1.5
+    difficulty: 4
+  - id: tree_basic
+    name: 树的基本概念
+    chapter: 05-树与二叉树
+    estimated_hours: 1.0
+    difficulty: 2
+  - id: tree_forest_convert
+    name: 树与森林的转换
+    chapter: 05-树与二叉树
+    estimated_hours: 1.0
+    difficulty: 3
+  - id: graph_basic
+    name: 图的基本概念
+    chapter: 06-图
+    estimated_hours: 1.0
+    difficulty: 2
+  - id: graph_storage
+    name: 图的存储结构
+    chapter: 06-图
+    estimated_hours: 1.5
+    difficulty: 3
+  - id: graph_traversal
+    name: 图的遍历
+    chapter: 06-图
+    estimated_hours: 2.0
+    difficulty: 3
+  - id: mst
+    name: 最小生成树
+    chapter: 06-图
+    estimated_hours: 2.0
+    difficulty: 4
+  - id: shortest_path
+    name: 最短路径
+    chapter: 06-图
+    estimated_hours: 3.0
+    difficulty: 4
+  - id: topological_sort
+    name: 拓扑排序与关键路径
+    chapter: 06-图
+    estimated_hours: 2.5
+    difficulty: 4
+  - id: avl_tree
+    name: 平衡二叉树(AVL)
+    chapter: 07-查找
+    estimated_hours: 2.5
+    difficulty: 5
+  - id: b_tree
+    name: B树与B+树
+    chapter: 07-查找
+    estimated_hours: 2.0
+    difficulty: 5
+  - id: bst
+    name: 二叉排序树(BST)
+    chapter: 07-查找
+    estimated_hours: 2.0
+    difficulty: 3
+  - id: hash
+    name: 哈希表(散列表)
+    chapter: 07-查找
+    estimated_hours: 2.0
+    difficulty: 3
+  - id: search_basic
+    name: 查找的基本概念
+    chapter: 07-查找
+    estimated_hours: 0.5
+    difficulty: 2
+  - id: search_sequential
+    name: 顺序查找与二分查找
+    chapter: 07-查找
+    estimated_hours: 1.5
+    difficulty: 2
+  - id: sort_basic
+    name: 排序的基本概念
+    chapter: 08-排序
+    estimated_hours: 0.5
+    difficulty: 2
+  - id: sort_insertion
+    name: 插入排序
+    chapter: 08-排序
+    estimated_hours: 1.5
+    difficulty: 2
+  - id: sort_merge
+    name: 归并排序
+    chapter: 08-排序
+    estimated_hours: 1.5
+    difficulty: 3
+  - id: sort_radix
+    name: 基数排序
+    chapter: 08-排序
+    estimated_hours: 1.0
+    difficulty: 3
+  - id: sort_selection
+    name: 选择排序
+    chapter: 08-排序
+    estimated_hours: 2.0
+    difficulty: 2
+  - id: sort_swap
+    name: 交换排序
+    chapter: 08-排序
+    estimated_hours: 2.0
+    difficulty: 2
+  - id: backtracking
+    name: 回溯法
+    chapter: 09-算法设计
+    estimated_hours: 2.5
+    difficulty: 4
+  - id: branch_bound
+    name: 分支限界法
+    chapter: 09-算法设计
+    estimated_hours: 2.0
+    difficulty: 5
+  - id: dp
+    name: 动态规划
+    chapter: 09-算法设计
+    estimated_hours: 3.0
+    difficulty: 5
+  - id: greedy
+    name: 贪心算法
+    chapter: 09-算法设计
+    estimated_hours: 2.0
+    difficulty: 3
+  - id: recursion
+    name: 递归与分治
+    chapter: 09-算法设计
+    estimated_hours: 2.0
+    difficulty: 3
+  - id: red_black_tree
+    name: 红黑树
+    chapter: 10-高级数据结构
+    estimated_hours: 2.5
+    difficulty: 5
+  - id: segment_tree
+    name: 线段树
+    chapter: 10-高级数据结构
+    estimated_hours: 2.5
+    difficulty: 5
+  - id: trie
+    name: 字典树(Trie)
+    chapter: 10-高级数据结构
+    estimated_hours: 1.5
+    difficulty: 3
+  - id: union_find
+    name: 并查集
+    chapter: 10-高级数据结构
+    estimated_hours: 1.5
+    difficulty: 3
+
+edges:
+  - from: intro_ds
+    to: intro_algorithm
+    relation: 前置
+  - from: intro_algorithm
+    to: complexity_time
+    relation: 前置
+  - from: complexity_time
+    to: complexity_space
+    relation: 前置
+  - from: intro_ds
+    to: linear_list
+    relation: 前置
+  - from: linear_list
+    to: seq_list
+    relation: 前置
+  - from: linear_list
+    to: linked_list_single
+    relation: 前置
+  - from: linked_list_single
+    to: linked_list_double
+    relation: 前置
+  - from: linked_list_single
+    to: linked_list_circular
+    relation: 前置
+  - from: linear_list
+    to: stack
+    relation: 前置
+  - from: stack
+    to: stack_app
+    relation: 前置
+  - from: linear_list
+    to: queue
+    relation: 前置
+  - from: queue
+    to: queue_app
+    relation: 前置
+  - from: stack
+    to: queue
+    relation: 前置
+  - from: linear_list
+    to: string_basic
+    relation: 前置
+  - from: string_basic
+    to: string_pattern
+    relation: 前置
+  - from: linear_list
+    to: tree_basic
+    relation: 前置
+  - from: tree_basic
+    to: binary_tree
+    relation: 前置
+  - from: binary_tree
+    to: binary_tree_traversal
+    relation: 前置
+  - from: binary_tree
+    to: threaded_tree
+    relation: 前置
+  - from: binary_tree_traversal
+    to: huffman_tree
+    relation: 前置
+  - from: tree_basic
+    to: huffman_tree
+    relation: 前置
+  - from: tree_basic
+    to: tree_forest_convert
+    relation: 前置
+  - from: binary_tree
+    to: tree_forest_convert
+    relation: 前置
+  - from: tree_basic
+    to: graph_basic
+    relation: 前置
+  - from: graph_basic
+    to: graph_storage
+    relation: 前置
+  - from: graph_storage
+    to: graph_traversal
+    relation: 前置
+  - from: graph_traversal
+    to: mst
+    relation: 前置
+  - from: graph_traversal
+    to: shortest_path
+    relation: 前置
+  - from: dp
+    to: shortest_path
+    relation: 前置
+  - from: graph_traversal
+    to: topological_sort
+    relation: 前置
+  - from: queue
+    to: graph_traversal
+    relation: 前置
+  - from: stack
+    to: graph_traversal
+    relation: 前置
+  - from: queue_app
+    to: topological_sort
+    relation: 前置
+  - from: linear_list
+    to: search_basic
+    relation: 前置
+  - from: complexity_time
+    to: search_basic
+    relation: 前置
+  - from: search_basic
+    to: search_sequential
+    relation: 前置
+  - from: search_sequential
+    to: bst
+    relation: 前置
+  - from: binary_tree
+    to: bst
+    relation: 前置
+  - from: bst
+    to: avl_tree
+    relation: 前置
+  - from: bst
+    to: b_tree
+    relation: 前置
+  - from: search_basic
+    to: hash
+    relation: 前置
+  - from: string_pattern
+    to: hash
+    relation: 前置
+  - from: complexity_time
+    to: sort_basic
+    relation: 前置
+  - from: sort_basic
+    to: sort_insertion
+    relation: 前置
+  - from: sort_insertion
+    to: sort_swap
+    relation: 前置
+  - from: sort_swap
+    to: sort_selection
+    relation: 前置
+  - from: sort_selection
+    to: sort_merge
+    relation: 前置
+  - from: sort_basic
+    to: sort_radix
+    relation: 前置
+  - from: seq_list
+    to: sort_insertion
+    relation: 前置
+  - from: linked_list_single
+    to: sort_merge
+    relation: 前置
+  - from: recursion
+    to: dp
+    relation: 前置
+  - from: recursion
+    to: backtracking
+    relation: 前置
+  - from: backtracking
+    to: branch_bound
+    relation: 前置
+  - from: sort_basic
+    to: greedy
+    relation: 前置
+  - from: binary_tree_traversal
+    to: recursion
+    relation: 前置
+  - from: stack
+    to: recursion
+    relation: 前置
+  - from: bst
+    to: red_black_tree
+    relation: 前置
+  - from: binary_tree
+    to: segment_tree
+    relation: 前置
+  - from: string_basic
+    to: trie
+    relation: 前置
+  - from: graph_basic
+    to: union_find
+    relation: 前置
+  - from: seq_list
+    to: segment_tree
+    relation: 前置

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}管理台{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+  <div>
+    <h2 class="h4 mb-1">管理台</h2>
+    <p class="mb-0 small" style="color: var(--text-secondary);">系统总览 · 账号、课程、选课与讨论的规模</p>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'admin_user_list' %}">用户管理 ≫</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.user_count }}</div>
+      <div class="stat-label">账号</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.course_count }}</div>
+      <div class="stat-label">课程</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.schedule_count }}</div>
+      <div class="stat-label">选课记录</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.note_count }}</div>
+      <div class="stat-label">笔记</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.shared_note_count }}</div>
+      <div class="stat-label">共享笔记</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.chat_room_count }}</div>
+      <div class="stat-label">讨论组</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.chat_msg_count }}</div>
+      <div class="stat-label">消息</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">最近注册</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>昵称</th><th>账号</th><th>角色</th><th>时间</th></tr></thead>
+          <tbody>
+            {% for p in recent_users %}
+              <tr>
+                <td class="fw-medium">{{ p.nickname }}</td>
+                <td style="color: var(--text-secondary);">{{ p.user.username }}</td>
+                <td>{{ p.get_role_display }}</td>
+                <td class="text-nowrap" style="color: var(--text-secondary);">{{ p.created_at|date:"m-d H:i" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center py-3" style="color: var(--text-secondary);">暂无数据</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">最近建课</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>课程</th><th>学期</th><th>创建人</th></tr></thead>
+          <tbody>
+            {% for c in recent_courses %}
+              <tr>
+                <td class="fw-medium">{{ c.course_name }}</td>
+                <td class="text-nowrap">{{ c.semester }}</td>
+                <td style="color: var(--text-secondary);">{{ c.created_by.username }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="3" class="text-center py-3" style="color: var(--text-secondary);">暂无数据</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

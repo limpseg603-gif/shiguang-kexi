@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}选课查询{% endblock %}
+
+{% block content %}
+{% comment %}
+结构照原版（_recover/orig_src/.../division_query.html）：定宽 800 容器、
+学期输入 + 「全部课程」badge 云 + 学生头像卡。
+原版学期是**自由输入**而非四个硬编码选项 —— 学期本来就是任意字符串，
+写死四个会让「上学期的课」查不到。
+去掉了原版的 🔍😔 emoji；学生卡补了「已选 / 总数」，否则看不出除运算的含义。
+{% endcomment %}
+<div class="mx-auto" style="max-width: 800px;">
+  <div class="page-header">
+    <h2 class="h4 mb-1" style="font-family: 'Noto Serif SC', 'STSong', serif; letter-spacing: .04em;">选课查询</h2>
+    <p class="mb-0 small" style="color: var(--text-secondary);">查出选修了某学期<b>全部</b>课程的同学（关系代数除运算）</p>
+  </div>
+
+  <div class="card">
+    <div class="card-body p-4">
+      <form class="mb-4" method="get">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-8">
+            <label class="form-label" for="f-semester">学期</label>
+            <input type="text" name="semester" id="f-semester" class="form-control"
+                   value="{{ semester }}" placeholder="如 2025-2026-2">
+          </div>
+          <div class="col-md-4">
+            <button type="submit" class="btn btn-primary w-100">查询</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="d-flex align-items-baseline justify-content-between gap-2 mb-3">
+        <h6 class="fw-bold mb-0" style="font-family: 'Noto Serif SC', 'STSong', serif;">该学期全部课程</h6>
+        <span class="small" style="color: var(--text-secondary);">
+          {{ semester }} · 共 {{ total_courses }} 门
+        </span>
+      </div>
+
+      {% if all_courses %}
+        <div class="d-flex flex-wrap gap-2 mb-4">
+          {% for c in all_courses %}
+            <span class="badge badge-week">{{ c.course_name }}</span>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% if students %}
+        <div class="alert alert-success py-2 small">
+          以下 <strong>{{ students|length }}</strong> 位同学修满了该学期全部 {{ total_courses }} 门课
+        </div>
+        <div class="row g-3 stagger">
+          {% for s in students %}
+            <div class="col-6 col-md-4">
+              <div class="card h-100">
+                <div class="card-body text-center py-3">
+                  <span class="note-avatar mx-auto mb-2" style="width:40px;height:40px;font-size:1rem;" aria-hidden="true">{{ s.syh_profile.nickname|default:s.username|slice:":1" }}</span>
+                  <h6 class="mb-1">{{ s.syh_profile.nickname|default:s.username }}</h6>
+                  <p class="small mb-0" style="color: var(--text-secondary);">
+                    {{ s.course_count }} / {{ total_courses }} 门 · {{ s.syh_profile.points }} 分
+                  </p>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% elif total_courses > 0 %}
+        <div class="empty-state py-4">
+          <div class="icon" aria-hidden="true">
+            <svg class="ic" width="42" height="42"><use href="#i-inbox"></use></svg>
+          </div>
+          <h5>暂无同学修满全部课程</h5>
+          <p>该学期有 {{ total_courses }} 门课，还没有人选全。等大家选齐后这里会自动出现。</p>
+        </div>
+      {% else %}
+        <div class="empty-state py-4">
+          <div class="icon" aria-hidden="true">
+            <svg class="ic" width="42" height="42"><use href="#i-search"></use></svg>
+          </div>
+          <h5>这个学期还没有课程</h5>
+          <p>确认学期写法是否正确（形如 2025-2026-2）。</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

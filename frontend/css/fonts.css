@@ -1,0 +1,26 @@
+/* fonts.css —— 本地自托管字体（由 Google Fonts latin 子集落盘）
+   目的：去除 fonts.googleapis.com / fonts.gstatic.com 运行时依赖，
+   使演示现场在断网环境下仍保持与线上一致的字体渲染。
+   再生成：python scripts/fetch_fonts.py */
+
+@font-face{
+  font-family:'Instrument Serif';
+  font-style:italic;
+  font-weight:400;
+  font-display:swap;
+  src:url('../fonts/instrument-serif-italic.woff2') format('woff2');
+}
+@font-face{
+  font-family:'Instrument Serif';
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  src:url('../fonts/instrument-serif-regular.woff2') format('woff2');
+}
+@font-face{  /* 可变字体：单文件覆盖 400 600 */
+  font-family:'Inter';
+  font-style:normal;
+  font-weight:400 600;
+  font-display:swap;
+  src:url('../fonts/inter-regular.woff2') format('woff2');
+}

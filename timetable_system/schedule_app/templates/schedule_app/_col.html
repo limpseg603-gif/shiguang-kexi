@@ -1,0 +1,21 @@
+{% comment %}
+栅格表单字段 —— 原版表单页（course_add / course_edit）的列布局就是
+`row g-3` + `col-md-*`，这里把「一列」封成片段，避免 14 个字段各写一遍
+label / 错误 / 帮助文本。
+
+用法：
+  {% include "schedule_app/_col.html" with field=form.course_name col="col-md-8" required=1 %}
+
+参数：
+  field     BoundField（用 {{ field }} 渲染，class 由 forms.BootstrapMixin 注入）
+  col       列宽类，缺省 col-md-6
+  required  传非空即标红星（表单字段本身已有 required，这里只是视觉提示）
+{% endcomment %}
+<div class="{{ col|default:'col-md-6' }}">
+  <label class="form-label" for="{{ field.id_for_label }}">
+    {{ field.label }}{% if required %}<span class="text-danger"> *</span>{% endif %}
+  </label>
+  {{ field }}
+  {% if field.help_text %}<div class="form-text small">{{ field.help_text }}</div>{% endif %}
+  {% for e in field.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+</div>

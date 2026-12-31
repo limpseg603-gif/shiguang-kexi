@@ -1,0 +1,147 @@
+// =========================================================
+// ① tokens —— 设计变量落地
+// ---------------------------------------------------------
+// 值全部从 _palette.scss 派生，这里只负责发成 CSS 自定义属性
+// （运行时要能被 JS / e2e 读到，所以仍然是 custom properties）。
+// =========================================================
+
+@use "sass:color";
+@use "sass:math";
+@use "palette" as p;
+@use "texture" as tex;
+
+:root {
+  // ── 画布 ────────────────────────────────────────────────
+  --bg: #{p.hexstr(p.$canvas)};
+  --bg-2: #{p.hexstr(p.$canvas-2)};
+
+  // ── 背景质感：光 + 纸纹（**不是纹理**）────────────────────
+  // 完整路标与实测参数见 `_texture.scss`（前端与课表侧共用同一份，
+  // 第九版之前两边各写一遍，改一边忘另一边 —— 这就是「两侧不同源」）。
+  // 第十三版：纸纹由画布色**派生**（同一份噪声逐通道映射到 $canvas），
+  // 不是一张灰度噪点再靠混合模式去压 —— 那个做法实测把整页压暗 10.8 色阶。
+  @include tex.light;
+  @include tex.grain(p.$canvas);
+
+  // ── 面层 ────────────────────────────────────────────────
+  --paper: #{p.$paper};
+  --paper-solid: #{p.hexstr(p.$paper-solid)};
+
+  // ── 墨 ──────────────────────────────────────────────────
+  --ink: #{p.hexstr(p.$ink)};
+  --ink-soft: #{p.$ink-soft};
+  --ink-faint: #{p.$ink-faint};
+  --ink-hover: #{p.hexstr(p.$ink-hover)};
+  --on-ink: #{p.hexstr(p.$on-ink)};
+
+  // ── 线 ──────────────────────────────────────────────────
+  --border: #{p.$border};
+  --border-strong: #{p.$border-strong};
+  // ⚠️ 2026-11-05 **第十四版：导航 = 同一张纸的更亮一档**。
+  //    上一版是「暖米黄 #FBF5E7 压 .86」+ 一条黄铜线，实测屏上
+  //    **R−B = 19**，而纸是 **7** —— 黄度是纸的 2.6 倍，等于凭空多出第四个颜色。
+  //    用户的原话「导航栏颜色不匹配，很丑」说的就是这件事。
+  //
+  //    现在的构造：`$nav-surface` = 同暖度的白混进画布色，R−B 仍是 9，
+  //    只把明度抬 5 色阶；并且 **由 tex.grain 按这张纸重新派生一张纸纹**，
+  //    振幅与全页一致 —— 所以它不是「纸 + 白纱」，而是**另一张同款纸**。
+  //    分界只靠一条极细的黄铜线（.20）+ 一层极轻的下投影，不靠色差。
+  //
+  //    ⚠️ 不要再加 backdrop-filter：导航纸是不透明的，模糊只会把纸纹糊平成「界面条」。
+  --nav-surface: #{p.hexstr(p.$nav-surface)};
+  --nav-line: #{rgba(p.$brass, 0.20)};
+  --nav-shadow: 0 14px 26px -22px #{rgba(p.$ink, 0.30)};
+  // ⚠️ 为什么这里要把 `$noise-mean` 写出来（它已是默认值）：
+  //    导航**没有光池兜底**——全页的纸纹偏差可以被三个白光池照回来一部分，
+  //    导航是一块独立的纸，偏差原样上屏。所以这个数在导航这里必须显式钉死，
+  //    将来若有人为了"纸更白"去动默认值，至少导航这条线有据可查。
+  //    k=0.38：导航纹理的屏上 std 约 8.1，纸面 9.5（叠光后 6.4）——同一量级，
+  //    0.55 时是 10.9，导航会比纸明显更糙。
+  @include tex.grain(p.$nav-surface, 0.38, "--nav-grain", "--nav-grain-size", 0.4964);
+
+  // ── 黄铜 ────────────────────────────────────────────────
+  --accent: #{p.hexstr(p.$brass)};
+  --accent-deep: #{p.hexstr(p.$brass-deep)};
+  --accent-display: #{p.hexstr(p.$brass-display)};
+  --accent-soft: #{p.$brass-soft};
+  --accent-line: #{p.$brass-line};
+  --on-accent: #{p.hexstr(p.$on-brass)};
+
+  // ── 语义状态色 ──────────────────────────────────────────
+  --ok: #{p.hexstr(p.$ok)};   --warn: #{p.hexstr(p.$warn)};   --err: #{p.hexstr(p.$err)};   --info: #{p.hexstr(p.$info)};
+  --ok-bg:   #{rgba(p.$ok, 0.07)};
+  --warn-bg: #{rgba(p.$warn, 0.09)};
+  --err-bg:  #{rgba(p.$err, 0.07)};
+  --info-bg: #{rgba(p.$info, 0.07)};
+
+  // ── 课表辅助色（保留定义 · 全仓零引用，理由见 _palette.scss）──
+  --t-blue: #{p.hexstr(p.$t-blue)};
+  --t-blue-deep: #{p.hexstr(p.solid(color.mix(#000, p.$t-blue, 22%)))};
+  --t-blue-soft: #{rgba(p.$t-blue, 0.08)};
+  --t-blue-line: #{rgba(p.$t-blue, 0.28)};
+  --t-orange: #{p.hexstr(p.$t-orange)};
+  --t-orange-soft: #{rgba(p.$t-orange, 0.10)};
+  --t-ink: #{p.hexstr(p.$t-ink)};
+  --t-ink-mid: #{rgba(p.$t-ink, 0.45)};
+  --t-ink-fade: #{rgba(p.$t-ink, 0.08)};
+
+  // ── 字体 ────────────────────────────────────────────────
+  // ⚠️ 2026-11-04 第十一版：字体族按**字号**分两级，不是审美偏好，是渲染事实。
+  //
+  //    实测（scripts/_diag_fonts.py，走 CDP CSS.getPlatformFontsForNode 拿
+  //    真实轮廓来源，computed style 只会告诉你 font-family 列表）：
+  //      · 自托管字体只落了 Google Fonts 的 **latin 子集** → 中文没有字形
+  //      · Instrument Serif / Inter 都没有汉字 → 全部落到 fallback
+  //      · 旧 --font-title 的兜底是通用族 `serif` → Windows 上就是 **SimSun 宋体**
+  //      · 于是「会思考」「拾光 · 课隙」这些 16~19px 的中文标题**全在宋体上渲染**
+  //
+  //    宋体是点阵字体：只有 12/14/16px 有内嵌点阵，其余尺寸走轮廓，
+  //    1px 宽的横画在抗锯齿后必然发虚。这就是用户说的「字体偏模糊」。
+  //    大字号（≥28px）不存在这个问题，且宋体的横细竖粗正是纸面质感的来源。
+  //
+  //    所以：**大字用衬线（--font-title），小字/UI 用无衬线（--font-head）**。
+  //    这也是中文排版的常规做法 —— 报纸、书籍的正文从来不用宋体小字上屏。
+  //
+  //    ⚠️ 别再让任何 ≤19px 的元素用 --font-title。
+  //    ⚠️ --font-head 的兜底必须是 sans-serif，绝不能是 serif（会再掉回宋体）。
+  --font-title: "Instrument Serif", "Noto Serif SC", "Source Han Serif SC",
+                "Songti SC", "SimSun", serif;
+  --font-head:  "Inter", "Microsoft YaHei", "PingFang SC",
+                "Noto Sans SC", "Source Han Sans SC", sans-serif;
+  --font-body:  "Inter", "Microsoft YaHei", "PingFang SC",
+                "Noto Sans SC", "Source Han Sans SC", sans-serif;
+  --font-mono:  ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  // ── 字阶：全站只允许这 5 级 ──────────────────────────────
+  // ⚠️ 2026-11-04 第十版。改前实测：首页同时出现 11 种字号
+  //    （12/13/14/15/16/17/19/24/37/42/54），层级全部糊在一起 ——
+  //    「没有层级」不是形容词，是 11 这个数字。
+  //    现在收敛为 5 级，每一级只有一个用途。新增字号前先问：
+  //    能不能用现有 5 级里的一级代替？不能才加，加了就是第 6 级。
+  --fs-meta: 0.8125rem;                                 // 13px 导航 / 脚注 / 标签
+  --fs-body: 0.9375rem;                                 // 15px 正文 / 按钮 / 卡片说明
+  --fs-lead: 1.1875rem;                                 // 19px 导语 / 区块副题 / 卡片标题
+  --fs-head: 1.75rem;                                   // 28px 区块标题 / 首屏第二行
+  --fs-display: clamp(2.35rem, 3.9vw, 3.4rem);          // 54px 首屏主标题（唯一）
+
+  // ── 圆角 ────────────────────────────────────────────────
+  // ⚠️ 2026-11-04 第八版：卡片 20px → **14px**，按钮 12 → 10，输入 10 → 8。
+  //    20px 在 1440 宽下是「圆润可爱」，不是「精致」。圆角越小越硬朗，
+  //    而硬朗是这个项目要的调性（水墨 / 课表 / 学术工具）。
+  //    别改回 20 —— 那不是审美偏好，是"软"和"利"的量级差别。
+  --r-sm: 8px;
+  --r-btn: 10px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --ease: cubic-bezier(.4, 0, .2, 1);
+
+  // ── 页框宽度：全站**唯一**来源 ────────────────────────────
+  // ⚠️ 2026-11-04 第十版新增。改前三个容器各写各的：
+  //    .container → 1040px（首页/登录）
+  //    .page-main → 1240px（控制台/工作台）
+  //    .top-nav   → 全宽 + 40px 内距（所有页）
+  //    三个数互不相干 → 同一页里导航从 40px 起排、正文从 200px 起排；
+  //    换一页正文又从 100px 起排。这就是「导航没有继承」和「没对齐」的根。
+  //    现在导航、正文、页脚全部取这一个值，任何一页都不可能再错位。
+  --page-max: 1200px;
+}

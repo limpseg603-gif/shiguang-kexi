@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}编辑笔记{% endblock %}
+
+{% block content %}
+{% comment %}
+结构照原版（_recover/orig_src/.../note_edit.html）：定宽 700 + 页头显示「已公开 / 私有」状态 + 单列表单。
+原版把分享状态放在页头（而不是只在复选框里），是因为"这篇现在别人能不能看到"
+会直接影响写作者下笔的尺度。去掉了 🔓🔒 emoji，改用徽章。
+{% endcomment %}
+<div class="mx-auto" style="max-width: 700px;">
+  <div class="page-header">
+    <h2 class="h4 mb-1" style="font-family: 'Noto Serif SC', 'STSong', serif; letter-spacing: .04em;">编辑笔记</h2>
+    <p class="mb-0 small" style="color: var(--text-secondary);">
+      {% if note.is_shared %}
+        <span class="badge badge-week-parity">已公开分享</span>
+      {% else %}
+        <span class="badge bg-secondary">私有笔记</span>
+      {% endif %}
+      <span class="ms-2">{{ note.title }}</span>
+    </p>
+  </div>
+
+  <div class="card">
+    <div class="card-body p-4">
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label" for="f-course">所属课程</label>
+          <select class="form-select" id="f-course" name="course_id">
+            <option value="">不关联</option>
+            {% for c in courses %}
+              <option value="{{ c.course_id }}" {% if c.course_id == note.course_id %}selected{% endif %}>{{ c.course_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="f-title">标题<span class="text-danger"> *</span></label>
+          <input class="form-control" id="f-title" type="text" name="title" value="{{ note.title }}" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="f-content">内容<span class="text-danger"> *</span></label>
+          <textarea class="form-control" id="f-content" name="content" rows="8" required>{{ note.content }}</textarea>
+        </div>
+
+        <div class="form-check mb-4">
+          <input class="form-check-input" type="checkbox" name="is_shared" id="f-shared" {% if note.is_shared %}checked{% endif %}>
+          <label class="form-check-label" for="f-shared">公开分享（首次分享额外 +3 积分）</label>
+        </div>
+
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary px-4">保存</button>
+          <a href="{% url 'note_list' %}" class="btn btn-outline-secondary">返回</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

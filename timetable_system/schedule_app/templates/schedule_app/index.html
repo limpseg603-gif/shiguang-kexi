@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}首页{% endblock %}
+
+{% block content %}
+{% comment %}
+── Hero（2026-11-03 重做）──
+   原来是「渐变文字标题 + 斜体副标题 + 双按钮」居中堆叠：三件套齐全，但那正是
+   任何模板都会给的东西 —— 渐变裁字在纸上会把笔画的收尾削掉，也让标题与
+   导航里的字标抢同一套语言。现在：墨色标题 + 一道 32px 金线 + 一句说明。
+   金线是这页唯一的装饰，其余靠留白与字号撑。
+{% endcomment %}
+<section class="hero">
+  <h1 class="hero__title">拾光课表</h1>
+  <span class="hero__rule" aria-hidden="true"></span>
+  <p class="hero__lede">时光正好，一起记录每一堂课</p>
+
+  <div class="hero__actions">
+    {% if request.user.is_authenticated %}
+      <a href="{% url 'schedule_list' %}" class="btn btn-primary">进入我的课表</a>
+      <a href="{% url 'course_list' %}" class="btn btn-outline-primary">浏览课程</a>
+    {% else %}
+      <a href="{% url 'register' %}" class="btn btn-primary">立即注册</a>
+      <a href="{% url 'login' %}" class="btn btn-outline-primary">登录</a>
+    {% endif %}
+  </div>
+</section>
+
+{% comment %}
+── 数据带 ──
+   三张等宽大卡各放一个数字，是「用容器包装信息」：卡越大，数字越显得孤零零。
+   压成一条带后，三个数字共享一个面，靠极淡的分隔线断开 —— 读数更快，也不再
+   和下面的内容面板抢注意力。数字仍然 count-up（ui.js 认 data-count）。
+{% endcomment %}
+<div class="data-strip stagger mb-4">
+  <a class="data-strip__cell" href="{% url 'course_list' %}">
+    <div class="data-strip__value count-up" data-count="{{ stats.course_count }}">{{ stats.course_count }}</div>
+    <div class="data-strip__label">课程总数</div>
+  </a>
+  <a class="data-strip__cell" href="{% url 'register' %}">
+    <div class="data-strip__value count-up" data-count="{{ stats.user_count }}">{{ stats.user_count }}</div>
+    <div class="data-strip__label">注册用户</div>
+  </a>
+  <a class="data-strip__cell" href="{% url 'note_public' %}">
+    <div class="data-strip__value count-up" data-count="{{ stats.note_count }}">{{ stats.note_count }}</div>
+    <div class="data-strip__label">分享笔记</div>
+  </a>
+</div>
+
+{% comment %}
+── 排行榜 + 公开课程 ──
+   重构前右侧是两张「圆底图标 + 标题 + 一行说明」的入口卡 —— 图标置顶的入口卡
+   是模板里最常见的一格，而且它讲的（去课程库 / 去课表）导航栏里已经说过一次。
+   现在右侧换成真实内容：公开课程清单（视图早就查了 public_courses，但一直没渲染）。
+   名次是排行榜真正的信息，所以给数字 —— 这不是装饰性编号，是序。
+{% endcomment %}
+<div class="row g-3 stagger mb-4">
+  <div class="col-lg-5">
+    <div class="card h-100 d-flex flex-column">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <span class="panel-title">
+          <svg class="ic" width="15" height="15" aria-hidden="true" focusable="false"><use href="#i-trophy"></use></svg>积分排行榜
+        </span>
+        <span class="panel-note">前 5 名</span>
+      </div>
+      <div class="list-group list-group-flush flex-grow-1">
+        {% for u in top_users %}
+          <div class="rank-row{% if u.user_id == request.user.id %} is-me{% endif %}">
+            <span class="rank-num{% if forloop.counter <= 3 %} is-top{% endif %}">{{ forloop.counter }}</span>
+            <span class="rank-name">{{ u.nickname }}</span>
+            <span class="rank-points">{{ u.points }}<span class="rank-unit">分</span></span>
+          </div>
+        {% empty %}
+          <div class="panel-empty">还没有人上榜。</div>
+        {% endfor %}
+      </div>
+      {% comment %}
+      卡片底部补一条「怎么得分」：榜单只有一个人时，上半截一行、下半截一大片空白，
+      看起来像没加载完。这条既解释了积分从哪来（写笔记 +2、分享再 +3，见 views.py），
+      也把卡片的底边压实 —— 空面板的问题不是空，是没有解释。
+      {% endcomment %}
+      {% if request.user.is_authenticated %}
+        <div class="rank-foot">
+          <span class="rank-foot__mine">我的积分 <strong class="num">{{ request.user.syh_profile.points }}</strong></span>
+          <span class="rank-foot__hint">写笔记 +2，分享笔记再 +3</span>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <span class="panel-title">
+          <svg class="ic" width="15" height="15" aria-hidden="true" focusable="false"><use href="#i-book"></use></svg>公开课程
+        </span>
+        <a class="panel-link" href="{% url 'course_list' %}">全部课程</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for c in public_courses %}
+          <a class="course-row" href="{% url 'course_list' %}?q={{ c.course_name|urlencode }}">
+            <span class="course-row__hue" data-hue="{{ c.hue }}" aria-hidden="true"></span>
+            <span class="course-row__main">
+              <span class="course-row__name">{{ c.course_name }}</span>
+              <span class="course-row__meta">
+                <svg class="ic meta-ic" width="12" height="12" aria-hidden="true" focusable="false"><use href="#i-clock"></use></svg>{{ c.weekday_name|default:"待排" }}{% if c.time_slot %} {{ c.time_slot }}{% endif %}
+                {% if c.teacher %}<span class="tt-sep">·</span><svg class="ic meta-ic" width="12" height="12" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg>{{ c.teacher }}{% endif %}
+                {% if c.classroom %}<span class="tt-sep">·</span><svg class="ic meta-ic" width="12" height="12" aria-hidden="true" focusable="false"><use href="#i-board"></use></svg>{{ c.classroom }}{% endif %}
+              </span>
+            </span>
+            <svg class="ic course-row__go" width="15" height="15" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg>
+          </a>
+        {% empty %}
+          <div class="panel-empty">课程库还是空的。建一门课，它就会出现在这里。</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{# 公开笔记 #}
+{% if public_notes %}
+  <div class="mt-4">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h2 class="panel-heading">
+        <svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-note"></use></svg>公开笔记
+      </h2>
+      <a href="{% url 'note_public' %}" class="panel-link">查看全部</a>
+    </div>
+    <div class="row g-3">
+      {% for n in public_notes %}
+        <div class="col-md-6">
+          <a href="{% url 'note_detail' n.id %}" class="text-decoration-none">
+            <div class="card card-link note-card h-100">
+              <div class="card-body">
+                <h3 class="card-title mb-2">{{ n.title }}</h3>
+                <p class="small mb-0" style="color: var(--text-secondary); line-height: 1.65;">{{ n.content|truncatechars:90 }}</p>
+              </div>
+            </div>
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

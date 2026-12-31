@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ note.title }}{% endblock %}
+
+{% block content %}
+{% comment %}
+结构照原版（_recover/orig_src/.../note_detail.html）：面包屑 → 正文大卡（元信息/标题/分隔线/正文）
+→ 底部操作栏 → 课程信息卡。原版把「这篇笔记属于哪门课」单独做成一张卡放在最后，
+是合理的：读正文时不需要它，读完想知道"这门课还有哪些笔记"时才需要。
+去掉了 👨‍🏫🏫⏰📖 emoji；分隔线后正文用 .note-content（pre-wrap 保留换行）。
+{% endcomment %}
+<div class="mx-auto" style="max-width: 800px;">
+  <nav aria-label="面包屑" class="mb-3">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">首页</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'note_public' %}" class="text-decoration-none">笔记广场</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ note.title|truncatechars:20 }}</li>
+    </ol>
+  </nav>
+
+  <div class="card">
+    <div class="card-body p-4 p-md-5">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <span class="badge badge-week">{{ note.course.course_name|default:"未关联课程" }}</span>
+        <span class="small" style="color: var(--text-secondary);">
+          <strong>{{ note.user.syh_profile.nickname|default:note.user.username }}</strong>
+        </span>
+        <span class="small" style="color: var(--text-secondary);">{{ note.updated_at|date:"Y年m月d日 H:i" }}</span>
+        {% if note.user.syh_profile.points %}
+          <span class="badge badge-week-parity">{{ note.user.syh_profile.points }} 积分</span>
+        {% endif %}
+      </div>
+
+      <h2 class="h3 mb-4" style="font-family: 'Noto Serif SC', 'STSong', serif; letter-spacing: .03em;">{{ note.title }}</h2>
+      <hr class="my-4">
+      <div class="note-content" style="font-size: 1.02rem; line-height: 1.95;">{{ note.content }}</div>
+    </div>
+
+    <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span class="small" style="color: var(--text-secondary);">
+        {% if note.course %}
+          来自课程 <strong>{{ note.course.course_name }}</strong>{% if note.course.teacher %} · {{ note.course.teacher }}{% endif %}
+        {% else %}
+          未关联课程
+        {% endif %}
+      </span>
+      <div class="d-flex gap-2">
+        {% if request.user.is_authenticated and request.user == note.user %}
+          <a href="{% url 'note_edit' note.note_id %}" class="btn btn-outline-secondary btn-sm">编辑</a>
+        {% endif %}
+        <a href="{% url 'note_public' %}" class="btn btn-outline-secondary btn-sm">返回广场</a>
+      </div>
+    </div>
+  </div>
+
+  {% if note.course %}
+    <div class="card mt-4">
+      <div class="card-body d-flex align-items-center gap-3">
+        <span class="hall-icon" style="width:48px;height:48px;" aria-hidden="true">
+          <svg class="ic" width="22" height="22" aria-hidden="true" focusable="false"><use href="#i-book"></use></svg>
+        </span>
+        <div>
+          <h6 class="mb-1">{{ note.course.course_name }}</h6>
+          <p class="mb-0 small" style="color: var(--text-secondary);">
+            教师 {{ note.course.teacher|default:"—" }} · 教室 {{ note.course.classroom|default:"—" }} ·
+            {{ note.course.weekday_name }} {{ note.course.time_slot|default:"待排" }} · {{ note.course.credits }} 学分
+          </p>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

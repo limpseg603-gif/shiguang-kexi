@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}编辑课程{% endblock %}
+
+{% block content %}
+{% comment %}
+结构照原版（_recover/orig_src/.../course_edit.html）：定宽 700 + 页头 + 卡片内栅格，
+并在表单**上方**放一条「当前课程」摘要条（原版用 bg-light 圆角条）——
+编辑页最需要先确认"我改的是哪一门"，把已有信息摊在眼前比只显示课名强。
+字段是手写的：views.course_edit 不收 Django form，直接读 POST。
+{% endcomment %}
+<div class="mx-auto" style="max-width: 700px;">
+  <div class="page-header">
+    <h2 class="h4 mb-1" style="font-family: 'Noto Serif SC', 'STSong', serif; letter-spacing: .04em;">编辑课程</h2>
+    <p class="mb-0 small" style="color: var(--text-secondary);">当前编辑：<strong>{{ course.course_name }}</strong></p>
+  </div>
+
+  <div class="card">
+    <div class="card-body p-4">
+      <div class="rounded-3 p-3 mb-4" style="background: var(--bg-2); border: 1px solid var(--border);">
+        <div class="row g-2 small">
+          <div class="col-sm-6">
+            <div class="course-meta__row">
+              <svg class="ic" width="13" height="13" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg>
+              <span>{{ course.teacher|default:"教师待定" }}</span>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="course-meta__row">
+              <svg class="ic" width="13" height="13" aria-hidden="true" focusable="false"><use href="#i-board"></use></svg>
+              <span>{{ course.classroom|default:"教室待定" }}</span>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="course-meta__row">
+              <svg class="ic" width="13" height="13" aria-hidden="true" focusable="false"><use href="#i-clock"></use></svg>
+              <span>{{ course.weekday_name }} {{ course.time_slot|default:"待排" }}</span>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="course-meta__row">
+              <svg class="ic" width="13" height="13" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg>
+              <span>第 {{ course.start_week }}-{{ course.end_week }} 周{{ course.parity_label }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-section">
+          <h3 class="form-section__title">课程信息</h3>
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label" for="f-name">课程名<span class="text-danger"> *</span></label>
+              <input class="form-control" id="f-name" type="text" name="course_name" value="{{ course.course_name }}" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="f-credits">学分</label>
+              <input class="form-control" id="f-credits" type="number" name="credits" value="{{ course.credits }}" min="0" max="20">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="f-teacher">教师</label>
+              <input class="form-control" id="f-teacher" type="text" name="teacher" value="{{ course.teacher }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="f-classroom">教室</label>
+              <input class="form-control" id="f-classroom" type="text" name="classroom" value="{{ course.classroom }}">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">上课安排</h3>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="f-weekday">星期</label>
+              <select class="form-select" id="f-weekday" name="week_day">
+                {% for v, n in weekdays %}
+                  <option value="{{ v }}" {% if course.week_day == v %}selected{% endif %}>{{ n }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="f-timeslot">节次</label>
+              <input class="form-control" id="f-timeslot" type="text" name="time_slot" value="{{ course.time_slot }}" placeholder="如 1-2节">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="f-start">起始周</label>
+              <input class="form-control" id="f-start" type="number" name="start_week" value="{{ course.start_week }}" min="1" max="30">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="f-end">结束周</label>
+              <input class="form-control" id="f-end" type="number" name="end_week" value="{{ course.end_week }}" min="1" max="30">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">归属与说明</h3>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="f-semester">学期<span class="text-danger"> *</span></label>
+              <select class="form-select" id="f-semester" name="semester" required>
+                {% for v, label in semesters %}
+                  <option value="{{ v }}" {% if course.semester == v %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6 d-flex align-items-end">
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="is_public" id="f-public" {% if course.is_public %}checked{% endif %}>
+                <label class="form-check-label" for="f-public">公开课程</label>
+              </div>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="f-desc">描述</label>
+              <textarea class="form-control" id="f-desc" name="description" rows="3">{{ course.description }}</textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+          <button type="submit" class="btn btn-primary px-4">保存更新</button>
+          <a href="{% url 'course_list' %}" class="btn btn-outline-secondary">返回</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+# 学习方法库 · 理解与表达（kind: understanding）
+#
+# 条件语义见 memory.yaml 顶部说明。本文件按「难度」选方法：
+# 难度偏高的单元，读讲解容易「看懂了但写不出」，需要推演与讲解来暴露断点。
+
+version: 1
+kind: understanding
+label: 理解与表达
+
+methods:
+  - id: trace_by_hand
+    name: 手写过程推演
+    summary: 小规模输入逐步手推每轮状态，再换边界输入走一遍
+    tags: [算法, 过程]
+    applies_when: {difficulty_min: 3.5}
+    why: 该单元平均难度偏高，只读讲解容易「看懂了但写不出」。
+    steps:
+      - 取一个小规模输入
+      - 逐步手写每轮的状态变化
+      - 换一个边界输入再走一遍
+
+  - id: feynman_explain
+    name: 费曼讲解
+    summary: 用大白话讲一遍，卡在只能背原话的地方就是断点
+    tags: [理解, 表达]
+    applies_when: {difficulty_min: 3}
+    why: 能讲清才算真懂；难度较高的单元用「讲给别人听」最容易发现自己的模糊处。
+    steps:
+      - 用大白话写下这个知识点的解释
+      - 找出其中卡住、只能背原话的地方
+      - 回去补上那一段，再讲一遍
+
+  - id: build_map
+    name: 画结构图
+    summary: 写下全部知识点，连出前置/包含关系，标出最不确定的三个
+    tags: [结构, 概念]
+    applies_when: {node_count_min: 3}
+    why: 结构类知识用图表达比线性笔记更容易看出关系；知识点太少时一张图反而没有结构可看。
+    steps:
+      - 写下本单元所有知识点
+      - 连出前置/包含关系
+      - 标出自己最不确定的三个

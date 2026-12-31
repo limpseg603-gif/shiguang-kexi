@@ -1,0 +1,59 @@
+// =========================================================
+// ② base —— 重置与背景
+// =========================================================
+
+@use "texture" as tex;
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--ink);
+  // 纸 = 底色 + 纸纹 + 光池，全在**同一个背景栈**里（见 _texture.scss）。
+  // 与课表侧**同一份**（_texture.scss），第九版之前两边各写一遍。
+  @include tex.canvas;
+  line-height: 1.65;
+  // 排版细节：避免段尾留一个孤字（中文段落尤其明显 —— 15px 下常出现「…读报/告。」）。
+  // 不支持该属性的浏览器按正常换行处理，属于纯增益。
+  text-wrap: pretty;
+  min-height: 100vh;
+  // clip 而非 hidden：hidden 会让 body 变成滚动容器，把 .top-nav 的 sticky 废掉
+  overflow-x: clip;
+  position: relative;
+}
+
+// ── 纸层为什么**不是**伪元素 ──────────────────────────────
+// 第九版~第十二版这里是 `body::after { @include tex.grain-overlay }`：
+// 一层灰度噪点 + mix-blend-mode: soft-light + z-index:-1。
+// 第十三版实测证明它一直按**普通叠加**在工作（body 背景被传播到根画布，
+// 伪元素的混合组里没有背景可混），于是整页被压暗 10.8 个色阶 ——
+// 用户读到的「颜色有点太深了」。
+// 现在纸纹直接进 body 的背景栈（tex.canvas），没有伪元素、没有混合模式、
+// 没有 z-index —— 少三个可以出错的地方。详见 _texture.scss 文件头。
+
+h1, h2, h3 {
+  font-family: var(--font-title);
+  font-weight: 400;
+  color: var(--ink);
+  letter-spacing: -0.012em;
+  // 「墨量」：中文衬线只出现在 ≥28px（16px 以下一律无衬线，见 _tokens 的字体分级）。
+  // Windows 上衬线中文落到 SimSun，横画只有 1px，54px 按轮廓渲染时边缘是一圈半透明
+  // 灰边 —— 读作「淡」，不是「糊」。0.35px 描边等于印刷的 ink gain：
+  // 让笔画内部先被墨填满，再谈边缘。首屏大字用 0.5px（见 _home.scss 的 .hw-line）。
+  -webkit-text-stroke: 0.35px currentColor;
+}
+
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+
+// 页框宽度只有一个来源（--page-max），与 .top-nav / .page-main 完全同源。
+.container { width: min(var(--page-max), 90vw); margin: 0 auto; }
+.container--wide { width: min(var(--page-max), 90vw); }
+.text-center { text-align: center; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% comment %}
+404 / 403 / 500 三页共同的来历（2026-11-04 补）：
+
+Django 在 DEBUG=False 时找不到模板就回裸文本「Not Found」「Server Error (500)」，
+没有导航、没有回退按钮、没有深浅色 —— 而课表已经内嵌进智能体，用户是在
+「拾光 · 课隙」的视觉语境里点进来的，掉到一张白底黑字上等于掉出产品。
+
+三条约束决定了写法：
+1. **不能用 {# #} 写多行注释**（踩坑清单第 9 条），必须 comment 块；
+2. **500 页拿不到 context**（handler500 用空 Context 渲染，context processor 不执行），
+   所以 base.html 里的 request.* 一律解析成空字符串、走进「未登录」分支 —— 这是可接受的：
+   出错时给出「回首页 / 重新登录」比给出用户名更有用；
+3. 图标色不能用 .confirm-icon 的 --danger（那是「你要删东西」的语义），
+   错误页用 --accent-deep，见 .confirm-icon--muted。
+{% endcomment %}
+
+{% block title %}页面不存在{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 520px;">
+  <div class="card text-center">
+    <div class="card-body p-5">
+      <div class="mb-3">
+        <span class="confirm-icon confirm-icon--muted" aria-hidden="true">
+          <svg class="ic" width="26" height="26" focusable="false"><use href="#i-search"></use></svg>
+        </span>
+      </div>
+      <p class="error-code mb-1">404</p>
+      <h5 class="mb-2">页面不存在</h5>
+      <p class="mb-4" style="color: var(--text-secondary);">
+        地址在拾光里找不到。可能是敲错了一个字母，也可能这个页面还没做出来。
+      </p>
+      <div class="d-flex justify-content-center gap-2 flex-wrap">
+        <a href="{% url 'index' %}" class="btn btn-primary px-4">回到首页</a>
+        <a href="{% url 'course_list' %}" class="btn btn-outline-secondary px-4">去课程库</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

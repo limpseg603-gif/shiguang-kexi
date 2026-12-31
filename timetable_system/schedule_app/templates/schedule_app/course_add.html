@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}添加课程{% endblock %}
+
+{% block content %}
+{% comment %}
+结构照原版（_recover/orig_src/.../course_add.html）：定宽 700 容器 + 页头 + 卡片内 **row g-3 栅格**。
+原版是多列铺开而不是单列竖排 —— 14 个字段单列排下来要滚动两屏，
+分成 8/4、6/6、3/3 几组之后，一屏能看完，填的时候不用来回找。
+字段仍取现版 form（比原版多 course_code / week_parity / week_text，支持单双周与周次原文）。
+{% endcomment %}
+<div class="mx-auto" style="max-width: 700px;">
+  <div class="page-header">
+    <h2 class="h4 mb-1" style="font-family: 'Noto Serif SC', 'STSong', serif; letter-spacing: .04em;">添加课程</h2>
+    <p class="mb-0 small" style="color: var(--text-secondary);">时间可以留空 —— 那门课会进入「待排课」，补上星期与节次后自动回到周视图</p>
+  </div>
+
+  <div class="card">
+    <div class="card-body p-4">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="form-section">
+          <h3 class="form-section__title">课程信息</h3>
+          <div class="row g-3">
+            {% include "schedule_app/_col.html" with field=form.course_name col="col-md-8" required=1 %}
+            {% include "schedule_app/_col.html" with field=form.credits col="col-md-4" %}
+            {% include "schedule_app/_col.html" with field=form.teacher col="col-md-6" %}
+            {% include "schedule_app/_col.html" with field=form.classroom col="col-md-6" %}
+            {% include "schedule_app/_col.html" with field=form.course_code col="col-md-4" %}
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">上课安排</h3>
+          <div class="row g-3">
+            {% include "schedule_app/_col.html" with field=form.week_day col="col-md-4" %}
+            {% include "schedule_app/_col.html" with field=form.time_slot col="col-md-4" %}
+            {% include "schedule_app/_col.html" with field=form.week_parity col="col-md-4" %}
+            {% include "schedule_app/_col.html" with field=form.start_week col="col-md-3" %}
+            {% include "schedule_app/_col.html" with field=form.end_week col="col-md-3" %}
+            {% include "schedule_app/_col.html" with field=form.week_text col="col-md-6" %}
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">归属与说明</h3>
+          <div class="row g-3">
+            {% include "schedule_app/_col.html" with field=form.semester col="col-md-6" required=1 %}
+            <div class="col-md-6 d-flex align-items-end">
+              <div class="form-check mb-2">
+                {{ form.is_public }}
+                <label class="form-check-label" for="{{ form.is_public.id_for_label }}">{{ form.is_public.label }}<span class="text-nowrap">（其他同学可见）</span></label>
+              </div>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
+              {{ form.description }}
+              {% for e in form.description.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+          <button type="submit" class="btn btn-primary px-4">提交</button>
+          <a href="{% url 'course_list' %}" class="btn btn-outline-secondary">返回</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

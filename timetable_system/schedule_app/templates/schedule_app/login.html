@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}登录{% endblock %}
+
+{% block content %}
+{% comment %}
+结构逐行对齐公网原版（2026-10-26 从 /timetable/login/ 取回）：
+   mx-auto 460px 容器 → card mt-4 → card-body p-5 → h3 居中加粗 →
+   每字段 mb-3 + form-label + form-control → w-100 主按钮 → 底部小字。
+   与原版唯一的加法：字段错误块（原版此处留空行），不改任何可见样式。
+{% endcomment %}
+<div class="mx-auto" style="max-width: 440px;">
+  <div class="card mt-4 auth-card">
+    <div class="card-body p-4 p-sm-5">
+      <h1 class="auth-title">用户登录</h1>
+      <span class="hero__rule auth-rule" aria-hidden="true"></span>
+
+      {% if request.GET.sso_error %}
+        <div class="alert alert-danger py-2 small">免密登录未完成（{{ request.GET.sso_error }}），请重新登录。</div>
+      {% endif %}
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.GET.next|default:'' }}">
+
+        <div class="mb-3">
+          <label class="form-label" for="id_username">用户名</label>
+          <input type="text" name="username" class="form-control" placeholder="请输入用户名"
+                 autocomplete="username" autocapitalize="none" spellcheck="false"
+                 required id="id_username" value="{{ form.username.value|default:'' }}">
+          {% for e in form.username.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label" for="id_password">密码</label>
+          <input type="password" name="password" class="form-control" placeholder="请输入密码"
+                 autocomplete="current-password" required id="id_password">
+          {% for e in form.password.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100">登录</button>
+      </form>
+
+      <p class="text-center mt-3 text-muted small mb-0">
+        还没有账号？<a href="{% url 'register' %}">立即注册</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

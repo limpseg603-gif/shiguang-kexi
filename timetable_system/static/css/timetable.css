@@ -1,0 +1,1421 @@
+/* ═══════════ 周视图栅格（表格版 · Django 服务端渲染）═══════════
+   两套并存是有意的：
+   · `table.tt-grid`   —— Django 侧直接渲染（无 JS，节次行由视图算好）
+   · `.tt-wrap.tt-grid` —— 智能体侧前端用 JS 拼的 div 栅格
+   选择器互不重叠，颜色/字号共用同一组 token。
+
+   为什么表格版必须 `table-layout: fixed`：自动布局按最长内容（教室名）
+   分配列宽，7 个星期列各只剩约 100px，课程卡里三段文字各折 2-3 行，
+   一门课糊成 7 行 —— 这是 2026-10-25 之前课表「又高又乱」的直接原因。 */
+table.tt-grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+table.tt-grid th:nth-child(1) {
+  width: 7%;
+}
+
+table.tt-grid th:nth-child(2),
+table.tt-grid th:nth-child(3),
+table.tt-grid th:nth-child(4),
+table.tt-grid th:nth-child(5),
+table.tt-grid th:nth-child(6) {
+  width: 15%;
+}
+
+table.tt-grid th:nth-child(7),
+table.tt-grid th:nth-child(8) {
+  width: 9%;
+}
+
+table.tt-grid th,
+table.tt-grid td {
+  border: 1px solid var(--border);
+  padding: 0.28rem;
+  vertical-align: top;
+}
+
+table.tt-grid th {
+  padding: 0.48rem 0.2rem;
+  background: var(--bg-2);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* 行高是**下限**：空行按 4.2rem 撑齐，有课的行由内容决定 */
+table.tt-grid td {
+  height: 4.2rem;
+}
+
+table.tt-grid td.slot-label {
+  text-align: center;
+  vertical-align: middle;
+  white-space: nowrap;
+  background: var(--bg);
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+table.tt-grid .tt-cell {
+  height: 100%;
+  padding: 0;
+  background: transparent;
+}
+
+/* 课程卡：三段信息各占一行，且都要一眼可辨而不是糊成一团
+   · 课名   → 两行封顶、600 字重，是这张卡唯一的主信息
+   · 时间/教室/教师 → 单行省略、辅助色（完整内容在课程清单里）
+   · 单双周 → 角标化，不再占独立一行 */
+.tt-item {
+  display: block;
+  height: 100%;
+  padding: 0.3rem 0.42rem;
+  border-radius: 7px;
+  border-left: 3px solid var(--accent-deep);
+  background: var(--accent-soft);
+  overflow: hidden;
+}
+
+.tt-item .tt-course {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--text);
+  word-break: break-word;
+  text-wrap: balance;
+}
+
+.tt-item .tt-meta {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: var(--text-on-tint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tt-item--study {
+  background: rgba(110, 90, 140, 0.12);
+  border-left-color: #6E5A8C;
+}
+
+/* 单 / 双周课：更饱和的底色 + 压暗金边（e2e 断言依赖 .schedule-course.is-parity） */
+.schedule-course.is-parity {
+  background: rgba(176, 138, 50, 0.17);
+  border-left-color: var(--accent-deep);
+}
+
+.schedule-course.is-parity .tt-course {
+  color: #8C4E12;
+}
+
+[data-theme=dark] .schedule-course.is-parity .tt-course {
+  color: var(--accent);
+}
+
+table.tt-grid td.tt-free {
+  text-align: center;
+  vertical-align: middle;
+  font-size: 0.78rem;
+  color: var(--success);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 图例：两个徽章必须能区分。
+   `.badge-week` 来自 base.css（淡金底），单/双周再加一档更深的金 —— 
+   否则「每周课」与「单 / 双周课」两枚徽章同色，图例等于没写。 */
+.badge-week-parity {
+  background: rgba(176, 138, 50, 0.2);
+  color: var(--accent-deep);
+  border: 1px solid var(--accent-deep);
+  font-weight: 500;
+}
+
+[data-theme=dark] .badge-week-parity {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* ═══════════ 工具栏 ═══════════ */
+.tt-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.tt-toolbar .form-select {
+  width: auto;
+  min-width: 8.5rem;
+  font-size: 0.86rem;
+}
+
+/* ═══════════ 周视图栅格 ═══════════ */
+/* 8 列 CSS Grid：节次列定宽，工作日均分，周六日收窄。
+   `gap: 1px` + 容器底色 = 均匀发丝线 —— 不会像相邻 border 那样叠成 2px。 */
+.tt-wrap.tt-grid {
+  display: grid;
+  grid-template-columns: 4.4rem repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.62fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+/* 表头：滚动时钉住，否则看到第 9 节就分不清是哪一天。
+   ⚠️ 祖先若带 `overflow: hidden` 会成为 sticky 的滚动容器（而它并不滚动），
+   使 sticky 静默失效 —— 故本页的 .card 需要放开裁剪（见文件末尾）。 */
+.tt-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.4rem;
+  padding: 0.4rem 0.2rem;
+  background: var(--bg-2);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.tt-head--corner {
+  left: 0;
+  z-index: 3;
+  font-weight: 500;
+}
+
+/* 节次列：横向滚动时钉住 */
+.tt-period {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 3.2rem;
+  padding: 0.45rem 0.2rem;
+  background: var(--bg);
+  font-size: 0.7rem;
+  line-height: 1.3;
+  color: var(--text-secondary);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* 空时间格：白面。留白本身即信息 ——「这里可用」 */
+.tt-cell {
+  min-height: 3.2rem;
+  padding: 0.34rem 0.42rem;
+  background: var(--card-bg);
+  overflow: hidden;
+}
+
+/* 有课：淡金底 + 左侧 3px 实体色条。
+   色条用 inset box-shadow 而非 border —— border 占盒模型宽度，
+   会让有课格与空格的正文起点差 3px，同一行参差不齐。 */
+.tt-cell--busy {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* 单 / 双周：底色更沉、色条压暗，一眼看出「这周有、下周没」 */
+.tt-cell--parity {
+  background: rgba(176, 138, 50, 0.15);
+  box-shadow: inset 3px 0 0 var(--accent-deep);
+}
+
+/* 课名：两行封顶。栅格里只回答「哪门课」，
+   时间/教室/教师属于课程清单的职责 —— 早先把五段文字全塞进窄格，
+   长课名折成 4-6 行、甚至单字成行，格子被撑高而信息仍读不出。 */
+.tt-cell-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.34;
+  color: var(--text);
+  word-break: break-word;
+  /* 两行均衡断行：否则 13 字课名会被切成「12 字 + 1 字」，末行孤字很刺眼 */
+  text-wrap: balance;
+}
+
+/* 角注：单/双周或冲突。用压暗金 —— 亮金 #E3C05A 在浅底上做小字只有 1.9:1。
+   ⚠ 这块只有 10px 且自带金色浅底，块面本身又是课程色 —— --accent-deep
+   在这两层叠出来的暖底上只剩 4.2~4.5:1（2026-11-03 实测），换 --accent-ink 才稳。
+   此前这里写了两遍（inline-block / block 各一份），合并成一份。 */
+.tt-cell-note {
+  display: block;
+  margin-top: 0.16rem;
+  padding: 0 0.3rem;
+  border-radius: 4px;
+  background: rgba(176, 138, 50, 0.14);
+  font-size: 0.64rem;
+  line-height: 1.3;
+  color: var(--accent-ink);
+  white-space: nowrap;
+}
+
+[data-theme=dark] .tt-cell-note {
+  color: var(--accent-ink);
+}
+
+/* 表尾「空闲 N 节」 */
+.tt-foot {
+  min-height: 2.1rem;
+  padding: 0.34rem 0.2rem;
+  background: var(--bg-2);
+  font-size: 0.7rem;
+  color: var(--success);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ═══════════ 课程清单表 ═══════════ */
+.tt-table {
+  width: 100%;
+  border-collapse: collapse;
+  /* 固定布局 + 显式列宽：自动布局会按内容互相挤，
+     「周次」「本周」两列被压到只剩 3 字宽，chip 里的「有课」被拆成竖排 */
+  table-layout: fixed;
+  font-size: 0.8rem;
+}
+
+.tt-table th:nth-child(1) {
+  width: 26%;
+}
+
+.tt-table th:nth-child(2) {
+  width: 9%;
+}
+
+.tt-table th:nth-child(3) {
+  width: 15%;
+}
+
+.tt-table th:nth-child(4) {
+  width: 12%;
+}
+
+.tt-table th:nth-child(5) {
+  width: 23%;
+}
+
+.tt-table th:nth-child(6) {
+  width: 15%;
+}
+
+.tt-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.5rem 0.6rem;
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tt-table td {
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.tt-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* 本周不上：整行淡化但仍可读（学生需要知道这门课存在） */
+.tt-table tbody tr[data-active=false] td {
+  color: var(--text-secondary);
+  opacity: 0.62;
+}
+
+.tt-table .badge {
+  white-space: nowrap;
+}
+
+.tt-table td.mono {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.tt-empty-row td {
+  padding: 1.8rem 0;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+/* ═══════════ 页面级辅助 ═══════════ */
+/* 本页的 .card 需要放开裁剪，否则表头 sticky 失效（见 .tt-head 注释） */
+.tt-panel-free {
+  overflow: visible !important;
+}
+
+/* 讨论区遗留类（Bootstrap 不提供，保留自有实现） */
+.msg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  max-height: 26rem;
+  overflow-y: auto;
+}
+
+.msg {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+}
+
+.msg .who {
+  min-width: 5.2rem;
+  font-weight: 600;
+  font-size: 0.84rem;
+}
+
+.msg .what {
+  font-size: 0.92rem;
+}
+
+.msg .when {
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+}
+
+.note-content {
+  white-space: pre-wrap;
+  line-height: 1.9;
+}
+
+/* ═══════════ 登录 / 注册页容器 ═══════════
+   2026-10-26：19 个内页模板已全部改写为 Bootstrap 结构，
+   原先那层「旧类名 → 新设计系统」的兼容层（page-head / btn--gold / table.list /
+   stat-row / form / notice / tag … 共 150 行）已无任何引用，整段删除。
+   这里只剩登录与注册两页仍需的窄容器 —— 它们是居中卡片，Bootstrap 的栅格
+   不擅长「定宽居中且不占满一个 row」，故保留两个自有类。 */
+.auth-wrap {
+  max-width: 26rem;
+  margin: 2.4rem auto;
+}
+
+.auth-wrap .card {
+  padding: 1.6rem;
+}
+
+.auth-note {
+  margin-top: 0.9rem;
+  font-size: 0.8rem;
+  line-height: 1.8;
+  color: var(--text-secondary);
+}
+
+.auth-note a {
+  color: var(--accent-deep);
+  text-decoration: none;
+}
+
+.auth-note a:hover {
+  text-decoration: underline;
+}
+
+[data-theme=dark] .auth-note a {
+  color: var(--accent);
+}
+
+/* ═══════════ 响应式 ═══════════ */
+/* 窄屏：整体横向滚动，而不是把 7 天压成 7 条缝。节次列已 sticky，滚动仍可定位 */
+@media (max-width: 900px) {
+  .tt-wrap.tt-grid {
+    grid-template-columns: 3.4rem repeat(7, minmax(5rem, 1fr));
+    overflow-x: auto;
+  }
+  .tt-cell-name {
+    font-size: 0.74rem;
+  }
+}
+@media print {
+  .tt-head {
+    position: static;
+  }
+  .tt-period {
+    position: static;
+  }
+}
+/* ═══════════════════════════════════════════════════════════
+   动态层（2026-10-26）
+   -----------------------------------------------------------
+   这一层只做两件事：**让页面会动**、**让课表能一眼分辨**。
+   全部用 CSS + 少量原生 JS 实现，零外链、零依赖。
+
+   节制的三条自律：
+   ① 动效只服务于「状态变化被看见」，不做无意义的漂浮与闪烁；
+   ② 一切位移 ≤ 3px、时长 ≤ .5s —— 课表是每天要看的东西，不能晃眼；
+   ③ 全部包在 `prefers-reduced-motion: no-preference` 里，
+      系统开了「减弱动态效果」就自动静止（无障碍，不是可选项）。
+   ═══════════════════════════════════════════════════════════ */
+/* ── 课程色相：同族暖金六档 ──
+   为什么不用彩虹色：整页会有 15 个时段、9 门课，高饱和多色会让课表变成色块拼贴，
+   与「水墨宣纸」的基调直接冲突。这里六档**同处 18°–48° 暖色区间**，
+   只差明度与饱和度 —— 足够让相邻两门课分辨，又不跳出金色家族。
+   档位由 `SyhCourse.hue` 决定（课名稳定哈希），同一门课永远同一档。 */
+.tt-item {
+  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.18s ease;
+}
+
+.tt-item[data-hue="0"] {
+  background: hsl(36, 44%, 93%);
+  border-left-color: hsl(36, 48%, 55%);
+}
+
+.tt-item[data-hue="1"] {
+  background: hsl(30, 40%, 92%);
+  border-left-color: hsl(30, 44%, 52%);
+}
+
+.tt-item[data-hue="2"] {
+  background: hsl(42, 38%, 93%);
+  border-left-color: hsl(42, 42%, 54%);
+}
+
+.tt-item[data-hue="3"] {
+  background: hsl(24, 34%, 92%);
+  border-left-color: hsl(24, 38%, 50%);
+}
+
+.tt-item[data-hue="4"] {
+  background: hsl(48, 34%, 93%);
+  border-left-color: hsl(48, 38%, 52%);
+}
+
+.tt-item[data-hue="5"] {
+  background: hsl(18, 30%, 92%);
+  border-left-color: hsl(18, 34%, 48%);
+}
+
+/* 深色模式：同一套色相压到墨底上，明度降到 18–22%，否则会亮成荧光 */
+[data-theme=dark] .tt-item[data-hue="0"] {
+  background: hsl(36, 18%, 20%);
+  border-left-color: hsl(36, 45%, 60%);
+}
+
+[data-theme=dark] .tt-item[data-hue="1"] {
+  background: hsl(30, 16%, 19%);
+  border-left-color: hsl(30, 42%, 58%);
+}
+
+[data-theme=dark] .tt-item[data-hue="2"] {
+  background: hsl(42, 16%, 20%);
+  border-left-color: hsl(42, 40%, 60%);
+}
+
+[data-theme=dark] .tt-item[data-hue="3"] {
+  background: hsl(24, 16%, 19%);
+  border-left-color: hsl(24, 36%, 56%);
+}
+
+[data-theme=dark] .tt-item[data-hue="4"] {
+  background: hsl(48, 15%, 20%);
+  border-left-color: hsl(48, 36%, 58%);
+}
+
+[data-theme=dark] .tt-item[data-hue="5"] {
+  background: hsl(18, 15%, 19%);
+  border-left-color: hsl(18, 32%, 54%);
+}
+
+/* 单 / 双周课要压过色相档位（同为 HSL 单类，靠后即胜出 + 更高的选择器权重） */
+.schedule-course.is-parity,
+.schedule-course.is-parity[data-hue] {
+  background: rgba(176, 138, 50, 0.17);
+  border-left-color: var(--accent-deep);
+}
+
+[data-theme=dark] .schedule-course.is-parity,
+[data-theme=dark] .schedule-course.is-parity[data-hue] {
+  background: rgba(176, 138, 50, 0.16);
+  border-left-color: var(--accent);
+}
+
+/* ── 悬停：抬一档，并让同门课的所有时段一起亮 ──
+   同一门课在周视图里可能占 2–3 个格子（周一 1-2 节、周三 5-6 节）。
+   悬停其中一格时，其余几格同步抬升 —— 这是「找这门课在哪」最快的反馈，
+   纯 CSS 做不到（兄弟选择器跨不了 tabular 结构），由 ui.js 加 .is-peer 类。 */
+.tt-item:hover,
+.tt-item.is-peer {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px rgba(30, 25, 52, 0.13);
+  z-index: 2;
+}
+
+[data-theme=dark] .tt-item:hover,
+[data-theme=dark] .tt-item.is-peer {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+table.tt-grid td {
+  position: relative;
+} /* 让 hover 的 z-index 真正生效 */
+/* ── 今天这一列 ──
+   周视图最容易迷路的地方：周五的课和周三的课长得一样。
+   给今天整列加极淡的暖底 + 表头加深，扫一眼就知道「今天在这」。 */
+table.tt-grid th.is-today {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  box-shadow: inset 0 -2px 0 var(--accent-deep);
+}
+
+table.tt-grid td.is-today {
+  background: rgba(176, 138, 50, 0.05);
+}
+
+[data-theme=dark] table.tt-grid th.is-today {
+  color: var(--accent);
+}
+
+[data-theme=dark] table.tt-grid td.is-today {
+  background: rgba(176, 138, 50, 0.045);
+}
+
+/* ── 入场：区块依次浮现 ──
+   复用 base.css 的 @keyframes fadeInUp（原版已有），这里只负责**编排节奏**：
+   同一容器内的子块按 40ms 递进，读起来像"页面在铺开"，而不是整屏同时闪一下。 */
+@media (prefers-reduced-motion: no-preference) {
+  .stagger > * {
+    animation: fadeInUp 0.42s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  .stagger > *:nth-child(1) {
+    animation-delay: 0s;
+  }
+  .stagger > *:nth-child(2) {
+    animation-delay: 0.04s;
+  }
+  .stagger > *:nth-child(3) {
+    animation-delay: 0.08s;
+  }
+  .stagger > *:nth-child(4) {
+    animation-delay: 0.12s;
+  }
+  .stagger > *:nth-child(5) {
+    animation-delay: 0.16s;
+  }
+  .stagger > *:nth-child(6) {
+    animation-delay: 0.2s;
+  }
+  .stagger > *:nth-child(n+7) {
+    animation-delay: 0.24s;
+  }
+  /* 课表格：按行浮现（12 行 × 40ms 会更像"翻开课表"） */
+  .stagger-rows tbody tr {
+    animation: fadeInUp 0.38s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  .stagger-rows tbody tr:nth-child(1) {
+    animation-delay: 0.02s;
+  }
+  .stagger-rows tbody tr:nth-child(2) {
+    animation-delay: 0.05s;
+  }
+  .stagger-rows tbody tr:nth-child(3) {
+    animation-delay: 0.08s;
+  }
+  .stagger-rows tbody tr:nth-child(4) {
+    animation-delay: 0.11s;
+  }
+  .stagger-rows tbody tr:nth-child(5) {
+    animation-delay: 0.14s;
+  }
+  .stagger-rows tbody tr:nth-child(6) {
+    animation-delay: 0.17s;
+  }
+  .stagger-rows tbody tr:nth-child(n+7) {
+    animation-delay: 0.2s;
+  }
+  /* 统计数字：从 0 数上去（由 ui.js 推动 data-count） */
+  .count-up {
+    font-variant-numeric: tabular-nums;
+  }
+}
+/* 系统要求减弱动效时，一切归位 —— 不是可选优化，是必须尊重的偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+/* ── 课程卡上的「移出」按钮 ──
+   常态 opacity:0，只有悬停/键盘聚焦时才出现。理由：
+   它是破坏性动作、一周用不到一次，常驻会让每张卡都多一个红叉；
+   但完全藏起来又等于没有 —— 所以用 :focus-visible 一并唤醒，键盘可达。 */
+.tt-item {
+  position: relative;
+}
+
+.tt-remove {
+  position: absolute;
+  top: 0.18rem;
+  right: 0.18rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.72);
+  opacity: 0;
+  transition: opacity 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+}
+
+.tt-item:hover .tt-remove,
+.tt-remove:focus-visible {
+  opacity: 1;
+}
+
+.tt-remove:hover {
+  color: var(--danger);
+  background: rgba(158, 43, 51, 0.1);
+}
+
+[data-theme=dark] .tt-remove {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+@media (hover: none) {
+  /* 触屏没有 hover：常驻显示，否则永远点不到 */
+  .tt-remove {
+    opacity: 0.55;
+  }
+}
+/* 空状态图标：base.css 的 .empty-state .icon 是按 emoji 写的（font-size: 3rem），
+   换成内联 SVG 后需要自己保证居中与块级排布。 */
+.empty-state .icon {
+  display: flex;
+  justify-content: center;
+}
+
+.empty-state .icon svg {
+  display: block;
+}
+
+/* ⚠ 第十一版：小字号 + 衬线在未装思源宋体时落到 SimSun，发虚 → 无衬线 */
+.empty-state h5 {
+  font-family: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.empty-state p {
+  font-size: 0.9rem;
+  margin-bottom: 0;
+}
+
+/* ═══════════ 课程卡（课程页 / 笔记页共用）═══════════
+   色相呼应周视图：同一门课在课表里是什么色，在课程卡顶端就是什么色线。
+   这是"同一门课"最省力的视觉关联 —— 不用读名字也能认出是同一门。 */
+.course-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.course-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: currentColor;
+  /* 不设 opacity：色线的唯一作用就是"这门课是哪个颜色"，
+     调淡等于让它失效（第一版 .55 实测在缩略图里完全看不出来）。 */
+}
+
+.course-card[data-hue="0"]::before {
+  color: hsl(36, 48%, 55%);
+}
+
+.course-card[data-hue="1"]::before {
+  color: hsl(30, 44%, 52%);
+}
+
+.course-card[data-hue="2"]::before {
+  color: hsl(42, 42%, 54%);
+}
+
+.course-card[data-hue="3"]::before {
+  color: hsl(24, 38%, 50%);
+}
+
+.course-card[data-hue="4"]::before {
+  color: hsl(48, 38%, 52%);
+}
+
+.course-card[data-hue="5"]::before {
+  color: hsl(18, 34%, 48%);
+}
+
+/* 首页「公开课程」行的色条：与上面同一套六档，保持「同一门课一个颜色」。
+   色值只在这里与 .tt-item[data-hue] 两处出现，不要再往模板里写内联色。 */
+.course-row__hue[data-hue="0"] {
+  background: hsl(36, 48%, 55%);
+}
+
+.course-row__hue[data-hue="1"] {
+  background: hsl(30, 44%, 52%);
+}
+
+.course-row__hue[data-hue="2"] {
+  background: hsl(42, 42%, 54%);
+}
+
+.course-row__hue[data-hue="3"] {
+  background: hsl(24, 38%, 50%);
+}
+
+.course-row__hue[data-hue="4"] {
+  background: hsl(48, 38%, 52%);
+}
+
+.course-row__hue[data-hue="5"] {
+  background: hsl(18, 34%, 48%);
+}
+
+.course-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(30, 25, 52, 0.1);
+}
+
+[data-theme=dark] .course-card:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.course-card .card-title {
+  font-size: 1rem;
+  line-height: 1.35;
+  font-weight: 600;
+  /* 课名两行封顶：3 列栅格里长课名会把同一行的卡撑成不等高，
+     而卡片高度不一致比截断更难读（扫视时行基线在跳）。 */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-wrap: balance;
+}
+
+.course-meta {
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+.course-meta .meta-k {
+  display: inline-block;
+  margin-right: 0.3em;
+  font-size: 0.92em;
+  opacity: 0.7;
+}
+
+.course-meta .meta-sep {
+  margin: 0 0.45em;
+  opacity: 0.45;
+}
+
+/* 笔记卡：作者头像用「首字圆」——
+   不引头像图片（零外链、也避免无图时的破格），一个字足够识别人。 */
+.note-card {
+  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s;
+}
+
+.note-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(30, 25, 52, 0.1);
+}
+
+[data-theme=dark] .note-card:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.note-card .card-title {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.note-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent-soft), rgba(176, 138, 50, 0.28));
+  color: var(--accent-deep);
+  font-size: 0.78rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+[data-theme=dark] .note-avatar {
+  color: var(--accent);
+}
+
+/* 笔记卡细节（2026-11-03）
+   · 标题给两行封顶，摘要两行封顶 —— 一张卡的高度由内容决定但不超过三行文字，
+     否则两列栅格里会出现「一篇长笔记把整行撑高」；
+   · 「已分享 / 私有」用一个小方点 + 文字，不再用整块徽章：徽章和课程名并排时
+     两者同色同重，读者要读两遍才知道哪个是课、哪个是状态。 */
+.note-card-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0.1rem 0 0.35rem;
+  text-wrap: balance;
+}
+
+.note-title-link {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.note-title-link:hover {
+  color: var(--accent-deep);
+}
+
+[data-theme=dark] .note-title-link:hover {
+  color: var(--accent);
+}
+
+.note-when {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.note-excerpt {
+  margin: 0 0 0.8rem;
+  font-size: 0.84rem;
+  line-height: 1.68;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.note-flag {
+  flex-shrink: 0;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.note-flag::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  background: var(--border);
+  vertical-align: middle;
+}
+
+.note-flag.is-shared::before {
+  background: var(--success);
+}
+
+.note-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--border);
+}
+
+.note-foot--author {
+  gap: 0.45rem;
+}
+
+.note-author {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.note-points {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+/* ═══════════ 讨论区入口卡 ═══════════
+   原版用蓝紫渐变圆 + 粉紫渐变圆，两处都跳出水墨调；
+   这里统一成「浅暖金底 + 同族深金图标」，与课程卡、笔记卡同一套语汇。 */
+.hall-card, .room-card {
+  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.18s;
+}
+
+.hall-card:hover, .room-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(30, 25, 52, 0.1);
+  border-color: var(--accent-line);
+}
+
+[data-theme=dark] .hall-card:hover,
+[data-theme=dark] .room-card:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.hall-icon, .room-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.hall-icon {
+  width: 56px;
+  height: 56px;
+}
+
+.room-icon {
+  width: 44px;
+  height: 44px;
+}
+
+[data-theme=dark] .hall-icon,
+[data-theme=dark] .room-icon {
+  color: var(--accent);
+}
+
+/* 确认页的圆形警示图标（移出课表 / 删除课程 / 删除笔记 三页共用）。
+   原版写死 #EF4444（正红），与水墨调的 --danger #A8402F 不是一回事；
+   统一走 token，深色模式下也能自动适配。 */
+.confirm-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(158, 43, 51, 0.1);
+  color: var(--danger);
+}
+
+[data-theme=dark] .confirm-icon {
+  background: rgba(208, 122, 106, 0.16);
+}
+
+/* 错误页（404 / 403 / 500）复用同一枚定位圈，但语义是「这里什么都没有」而不是
+   「你要删东西」—— 红色在这套系统里专属于删除 / 移出，所以错误页走 --accent-deep。
+   .error-code 是圈下面那行状态码：等宽数字 + 拉开字距，让它读作标记而不是标题。 */
+.confirm-icon--muted {
+  background: rgba(125, 98, 36, 0.12);
+  color: var(--accent-deep);
+}
+
+[data-theme=dark] .confirm-icon--muted {
+  background: rgba(217, 184, 78, 0.14);
+}
+
+.error-code {
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+/* 面包屑：base.css 未定制，Bootstrap 默认色偏蓝，改走墨色系 */
+.breadcrumb {
+  --bs-breadcrumb-divider-color: var(--text-secondary);
+}
+
+.breadcrumb a {
+  color: var(--text-secondary);
+}
+
+.breadcrumb a:hover {
+  color: var(--accent-deep);
+}
+
+.breadcrumb-item.active {
+  color: var(--text);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   课表页头（2026-11-03）
+   -----------------------------------------------------------
+   一张面板装下「标题 / 口径 / 学期与周次 / 每日占用」。
+   重构前是两张卡竖着叠、各自只用左半边，右半边两片空白 ——
+   空白的另一半永远是「没做完」的第一信号。
+   ═══════════════════════════════════════════════════════════ */
+.tt-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2rem;
+  padding: 22px 26px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card-bg);
+}
+
+.tt-header__title {
+  margin: 0;
+  /* ⚠ 第十一版：23px + 700，宋体没有真 Bold（合成加粗会糊）→ 无衬线 */
+  font-family: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text);
+}
+
+.tt-header__meta {
+  margin: 7px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+.tt-chip {
+  display: inline-block;
+  padding: 1px 7px;
+  margin-right: 6px;
+  border: 1px solid var(--accent-line);
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: 0.76rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme=dark] .tt-chip {
+  color: var(--accent);
+}
+
+.tt-sep {
+  margin: 0 0.35em;
+  opacity: 0.5;
+}
+
+.tt-week-form {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.tt-week-label {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  margin: 0;
+}
+
+/* 每日占用分布 —— 7 根细柱。
+   不是装饰：它回答「这周哪天最满」，而这在周视图里要横着数格子才知道。
+   柱高 = 该天已占节次 / 总节次，与下方格子同一口径。 */
+.tt-header__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+}
+
+.tt-load {
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+}
+
+.tt-load__col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.tt-load__track {
+  display: flex;
+  align-items: flex-end;
+  width: 10px;
+  height: 42px;
+  border-radius: 999px;
+  background: var(--bg-2);
+  overflow: hidden;
+}
+
+.tt-load__fill {
+  width: 100%;
+  height: var(--v, 0%);
+  border-radius: 999px;
+  background: var(--accent-deep);
+  transition: height 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.tt-load__fill.is-today {
+  background: var(--primary);
+}
+
+[data-theme=dark] .tt-load__fill {
+  background: var(--accent);
+}
+
+[data-theme=dark] .tt-load__fill.is-today {
+  background: rgb(252, 252, 250);
+}
+
+.tt-load__day {
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+  line-height: 1;
+}
+
+.tt-load__day.is-today {
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+
+[data-theme=dark] .tt-load__day.is-today {
+  color: var(--accent);
+}
+
+.tt-load__caption {
+  margin: 0;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ═══════════════ 提示条（待排课 / 无法定位）═══════════════
+   原来用 Bootstrap 的 alert-warning / alert-danger：整块高饱和底色，
+   在宣纸底上重得像一条错误横幅。改成「左侧一道色 + 极淡底」，
+   与页面其余部分的墨线语汇一致。 */
+.tt-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.7rem 0.95rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-ink);
+  border-radius: 12px;
+  background: var(--bg-2);
+  font-size: 0.85rem;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.tt-notice > .ic {
+  margin-top: 0.18rem;
+  color: var(--text-secondary);
+}
+
+.tt-notice strong {
+  display: block;
+  font-weight: 600;
+}
+
+.tt-notice__list {
+  margin-top: 1px;
+}
+
+.tt-notice__list a {
+  color: var(--accent-deep);
+  text-decoration: none;
+  border-bottom: 1px dashed var(--accent-line);
+}
+
+.tt-notice__list a:hover {
+  border-bottom-style: solid;
+}
+
+[data-theme=dark] .tt-notice__list a {
+  color: var(--accent);
+}
+
+.tt-notice__hint {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.tt-notice--warn {
+  border-left-color: var(--warning);
+  background: rgba(176, 138, 50, 0.07);
+}
+
+.tt-notice--warn > .ic {
+  color: var(--warning);
+}
+
+.tt-notice--danger {
+  border-left-color: var(--danger);
+  background: rgba(158, 43, 51, 0.06);
+}
+
+.tt-notice--danger > .ic {
+  color: var(--danger);
+}
+
+/* ═══════════════ 栅格的横向滚动容器 ═══════════════
+   2026-11-03 前：390px 宽时 8 列表格被压成 7 条缝，课名缩成「操作…」。
+   表格版（Django 渲染）当时**没有**滚动容器 —— 那份 @media 只写了 div 版的
+   `.tt-wrap.tt-grid`，两种实现只有一种被照顾到。
+   现在：桌面不动；窄屏给表格一个 680px 的地板 + 外层横向滚动 + 节次列钉住。 */
+.tt-scroll {
+  margin-bottom: 0.75rem;
+  border-radius: 20px;
+}
+
+.tt-scroll-hint {
+  display: none;
+  margin: 0 0 0.35rem;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.slot-label__range {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* ═══════════════ 图例 ═══════════════
+   原来是三枚淡金/淡灰徽章 + 一行说明，颜色几乎同值，等于没说明。
+   改成「色块 + 文案」：色块就是格子里真实的那一档色，读图例＝读格子。 */
+.tt-legend {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin: 0 0 1.5rem;
+}
+
+.tt-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.tt-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+}
+
+.tt-swatch--weekly {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
+.tt-swatch--parity {
+  background: rgba(176, 138, 50, 0.22);
+  border-color: var(--accent-deep);
+}
+
+.tt-swatch--free {
+  background: var(--card-bg);
+}
+
+.tt-legend__ops {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.tt-free__unit {
+  font-size: 0.62rem;
+  margin-left: 1px;
+  opacity: 0.7;
+}
+
+@media (max-width: 900px) {
+  .tt-header {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding: 18px;
+  }
+  .tt-header__side {
+    align-items: center;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--border);
+  }
+  .tt-load {
+    gap: 9px;
+  }
+  .tt-load__track {
+    height: 32px;
+  }
+  .tt-load__caption {
+    text-align: left;
+    max-width: 9rem;
+  }
+  .tt-scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* ⚠ 不能用 `width: max-content` —— 固定布局表格的百分比列宽要在
+     「已知的表宽」上解析，而 max-content 与表格的 width:100% 互为条件，
+     Chrome 会把表撑成上千像素：列宽失控、正文被推到视口之外（踩过一次：
+     390px 下整张表变成一片没有字的横线）。
+     正解是给**卡片**一个明确的地板，表格继续 width:100% 在卡片里均分。 */
+  .tt-scroll > .card {
+    min-width: 700px;
+  }
+  /* 节次列钉住：横向滚动时必须知道「这是第几节」 */
+  table.tt-grid th:first-child,
+  table.tt-grid td.slot-label {
+    position: sticky;
+    left: 0;
+    background: var(--bg);
+  }
+  table.tt-grid th:first-child {
+    z-index: 4;
+    background: var(--bg-2);
+  }
+  table.tt-grid td.slot-label {
+    z-index: 3;
+  }
+  .tt-scroll-hint {
+    display: block;
+  }
+  .tt-legend__ops {
+    margin-left: 0;
+    width: 100%;
+  }
+}

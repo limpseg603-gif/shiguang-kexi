@@ -1,0 +1,42 @@
+# 学习方法库 · 练习与巩固（kind: practice）
+#
+# 条件语义见 memory.yaml 顶部说明。本文件按「单元规模」选方法：
+# 知识点多、总时长大的单元才需要交替练习与拆分推进。
+
+version: 1
+kind: practice
+label: 练习与巩固
+
+methods:
+  - id: interleave_practice
+    name: 交替练习
+    summary: 题目按类型打散，每 20 分钟换一类，记录混淆点
+    tags: [算法, 辨析]
+    applies_when: {node_count_min: 3}
+    why: 单元内知识点多且相近，集中刷同一类会造成「会做但分不清」。
+    steps:
+      - 把本单元题目按类型打散
+      - 每 20 分钟换一类
+      - 记录混淆点
+
+  - id: small_steps
+    name: 拆小步短时推进
+    summary: 按 25 分钟切块，每块写一句总结，当天不追求学完
+    tags: [规模, 时间]
+    applies_when: {total_minutes_min: 240}
+    why: 单元总学时较大，一次学完容易半途而废。
+    steps:
+      - 按 25 分钟切成若干块
+      - 每块结束写一句总结
+      - 当天不追求学完
+
+  - id: cornell_notes
+    name: 康奈尔笔记
+    summary: 右侧记要点、左侧留线索、底部写结论，复习只看线索
+    tags: [笔记, 结构]
+    applies_when: {node_count_min: 3}
+    why: 知识点多的单元，用「线索栏 + 笔记栏 + 总结栏」能在一页里同时留下检索线索与结论。
+    steps:
+      - 页面右侧记要点，左侧留线索词
+      - 底部用两句话写本页结论
+      - 复习时只看左侧线索，自己复述右侧内容

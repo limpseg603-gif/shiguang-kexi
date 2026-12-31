@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}课程{% endblock %}
+
+{% block content %}
+{% comment %}
+结构照原版（_recover/orig_src/.../course_list.html）：页头 + 搜索卡 + 卡片网格。
+原版是**卡片而非表格** —— 一屏能扫六门课，每张卡自带信息层级，
+比铺一张 8 列表格更接近"挑课"这个真实动作。
+
+与原文的差异（按拾光标准）：
+· 去掉全部 emoji，改用统一图标（_icon_sprite.html）；
+· 直接用 var(--text) 等拾光 token，不再硬编码蓝色；
+· 卡片带 data-hue，与「我的课表」里的课程色相呼应（同一门课到哪都一个颜色）。
+
+2026-11-03 二次打磨：
+· meta 从「教师/教室/时间/周次/学分/学期 六个带标签的碎段」压成两行 ——
+  标签重复出现（每行一个「教室」）在 3 列栅格里会变成一片同色噪声；
+· 「加入 / 编辑 / 删除」原来三颗同重量的小按钮并排，删除是红描边整块 ——
+  一屏 21 张卡就是 21 个红框。现在只留「加入」是按钮，编辑与删除收成图标，
+  常态低对比、悬停才显色，键盘仍可到达（title + aria-label）。
+{% endcomment %}
+<div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+  <div>
+    <h1 class="h4 mb-1" style="font-family: 'Noto Serif SC', 'STSong', serif; letter-spacing: .04em;">课程管理</h1>
+    <p class="mb-0 small" style="color: var(--text-secondary);">
+      浏览、搜索和管理所有课程 · 共 <span class="num">{{ courses|length }}</span> 门
+    </p>
+  </div>
+  {% if request.user.is_authenticated %}
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'course_add' %}" class="btn btn-primary btn-sm">
+        <svg class="ic" width="14" height="14" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg>添加课程</a>
+      <a href="{% url 'course_delete' %}" class="btn btn-outline-secondary btn-sm">
+        <svg class="ic" width="14" height="14" aria-hidden="true" focusable="false"><use href="#i-trash"></use></svg>清理课程</a>
+    </div>
+  {% endif %}
+</div>
+
+<div class="card mb-4">
+  <div class="card-body py-3">
+    <form class="course-filter" method="get" role="search">
+      <div class="course-filter__search">
+        <svg class="ic" width="15" height="15" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg>
+        <input type="search" name="q" class="form-control form-control-sm"
+               placeholder="搜索课程名称…" value="{{ query }}" aria-label="搜索课程名称">
+      </div>
+      <select name="semester" class="form-select form-select-sm course-filter__sem" aria-label="选择学期">
+        <option value="">全部学期</option>
+        {% for s in semesters %}
+          <option value="{{ s }}" {% if semester == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-outline-secondary btn-sm">筛选</button>
+      {% if query or semester %}
+        <a href="{% url 'course_list' %}" class="panel-link">清除筛选</a>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="row g-3 stagger">
+  {% for course in courses %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card h-100 course-card" data-hue="{{ course.hue }}">
+        <div class="card-body d-flex flex-column">
+          <div class="course-card__head">
+            <h2 class="card-title mb-0">{{ course.course_name }}</h2>
+            <span class="chip-soft">{{ course.weekday_name|default:"待排" }}</span>
+          </div>
+
+          {% comment %}
+          每个概念一个图标，一行一件事：时间 / 教室 / 教师 / 学分。
+          之前把「教室·教师」挤在同一个地图针下，学生扫卡片时要先读字才知道
+          哪一段是老师哪一段是教室 —— 教室改了黑板图标，教师用人形，各不相同。
+          {% endcomment %}
+          <div class="course-meta mt-2">
+            <div class="course-meta__row">
+              <svg class="ic" width="13" height="13" aria-hidden="true" focusable="false"><use href="#i-clock"></use></svg>
+              <span>{{ course.time_slot|default:"待排" }}<span class="tt-sep">·</span>{{ course.week_display }}</span>
+            </div>
+            <div class="course-meta__row">
+              <svg class="ic" width="13" height="13" aria-hidden="true" focusable="false"><use href="#i-board"></use></svg>
+              <span>{{ course.classroom|default:"教室待定" }}</span>
+            </div>
+            <div class="course-meta__row">
+              <svg class="ic" width="13" height="13" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg>
+              <span>{{ course.teacher|default:"教师待定" }}</span>
+            </div>
+            <div class="course-meta__row">
+              <svg class="ic" width="13" height="13" aria-hidden="true" focusable="false"><use href="#i-seal"></use></svg>
+              <span>{{ course.credits }} 学分<span class="tt-sep">·</span>{{ course.semester }}</span>
+            </div>
+          </div>
+
+          {% if course.description %}
+            <p class="course-desc">{{ course.description|truncatechars:52 }}</p>
+          {% endif %}
+
+          <div class="course-foot">
+            <span class="course-flag{% if course.is_public %} is-public{% endif %}">
+              {% if course.is_public %}公开{% else %}私有{% endif %}
+            </span>
+            {% if request.user.is_authenticated %}
+              <div class="course-actions">
+                <a href="{% url 'schedule_add' course.course_id %}" class="btn btn-sm btn-gold">
+                  <svg class="ic" width="13" height="13" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg>加入
+                </a>
+                <a href="{% url 'course_edit' course.course_id %}" class="btn-icon"
+                   title="编辑「{{ course.course_name }}」" aria-label="编辑 {{ course.course_name }}">
+                  <svg class="ic" width="15" height="15" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg>
+                </a>
+                <a href="{% url 'course_delete_single' course.course_id %}" class="btn-icon btn-icon--danger"
+                   title="删除「{{ course.course_name }}」" aria-label="删除 {{ course.course_name }}"
+                   onclick="return confirm('确定删除 {{ course.course_name|escapejs }}？')">
+                  <svg class="ic" width="15" height="15" aria-hidden="true" focusable="false"><use href="#i-trash"></use></svg>
+                </a>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="card">
+        <div class="empty-state">
+          <div class="icon" aria-hidden="true">
+            <svg class="ic" width="42" height="42"><use href="#i-book"></use></svg>
+          </div>
+          <h5>{% if query or semester %}没有符合条件的课程{% else %}还没有课程{% endif %}</h5>
+          <p>{% if query or semester %}换个关键词或学期试试。{% else %}先在课程库里建一门，再回到课表把它排进去。{% endif %}</p>
+          {% if query or semester %}
+            <a href="{% url 'course_list' %}" class="btn btn-outline-primary mt-2">清除筛选</a>
+          {% elif request.user.is_authenticated %}
+            <a href="{% url 'course_add' %}" class="btn btn-primary mt-2">添加第一门课程</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

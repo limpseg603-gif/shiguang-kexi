@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% comment %}
+500：结构与 404 同源，见 404.html 顶部注释。
+
+这一页最特殊的地方是**它自己在异常路径上**：渲染它时 Django 已经抛过一次了。
+所以这页不引用任何数据库、不读 context、不做任何 {% url %} 之外的求值 ——
+{% url %} 只用 URLconf 反解，不碰 DB，是安全的。
+真连这页都渲染失败，Django 会退回到自己的裸文本，不会死循环。
+{% endcomment %}
+{% block title %}服务出错了{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 520px;">
+  <div class="card text-center">
+    <div class="card-body p-5">
+      <div class="mb-3">
+        <span class="confirm-icon confirm-icon--muted" aria-hidden="true">
+          <svg class="ic" width="26" height="26" focusable="false"><use href="#i-alert"></use></svg>
+        </span>
+      </div>
+      <p class="error-code mb-1">500</p>
+      <h5 class="mb-2">服务出错了</h5>
+      <p class="mb-4" style="color: var(--text-secondary);">
+        服务端在处理这一步时抛了异常。刷新一次通常能恢复；仍然失败请记下时间点。
+      </p>
+      <div class="d-flex justify-content-center gap-2 flex-wrap">
+        <a href="{% url 'index' %}" class="btn btn-primary px-4">回到首页</a>
+        <a href="{% url 'schedule_list' %}" class="btn btn-outline-secondary px-4">我的课表</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

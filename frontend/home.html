@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>拾光 · 课隙 &mdash; 学业求解智能体</title>
+  <meta name="description" content="把学业目标解成能力缺口与学习路径，再排进课表的空闲时间格" />
+<link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg" />
+  <!-- 字体本地自托管：去 googleapis/gstatic 运行时依赖，断网演示不掉字体 -->
+  <link rel="stylesheet" href="/static/css/fonts.css" />
+  <link rel="stylesheet" href="/static/css/lumiclay.css?v=15.3" />
+<script defer src="/static/js/session.js"></script>
+<!-- 首页 hero 粒子动画（星空粒子 · 点状电子）：原生 Canvas 2D，零依赖、离线可跑。
+     ⚠️ ?v= 是缓存参数：改这个文件时必须同步改版本号，否则涵尊那边
+     「普通刷新」可能仍拿到旧 JS（他多轮反馈现象与我实测不符，根因就在这）。 -->
+<script defer src="/static/js/home-particles.js?v=4.7"></script>
+<!-- 点阵衬层（纸面方格 + 光标隆起）：同样零依赖、离线可跑。
+     ?v= 同粒子层约定：改这个文件必须同步改版本号，否则普通刷新拿不到新 JS。 -->
+<script defer src="/static/js/home-dotfield.js?v=1.4"></script>
+</head>
+<body>
+
+  <!-- 全屏点阵衬层：极淡墨点方格 + 光标隆起。排在粒子层之前 →
+       按绘制顺序落在粒子之下（两者同为 z-index:0）。
+       逻辑见 js/home-dotfield.js，技法来源 reactbits「DotField」的原生重写。 -->
+  <canvas id="hero-dots" aria-hidden="true"></canvas>
+
+  <!-- 全屏粒子层：fixed 覆盖整个视口。粒子从页面四周汇聚成球 → 脉冲 → 炸成
+       「拾光 · 课隙」；下滑时粒子**径向炸开飞出页面**，回顶再从四周聚回。
+       pointer-events:none 保证不挡交互；散场后画布收干净并停帧。 -->
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+
+  <!-- ═══ 导航（四页同一外壳；布局规则见 css/lumiclay.css 的 .top-nav） ═══ -->
+  <!-- ═══ 导航（四页同一外壳，逐字一致）═══
+       2026-11-04 修正：此前四页各不相同 —— console 缺「接口文档」、
+       workspace / login 缺 .top-nav-actions 包裹并多一个按钮、home 多「进入控制台」。
+       从首页点进控制台，导航项当场变样，这就是「导航栏没有做继承」。
+       改这里必须四页同改；e2e_ui_consistency 会比对四页的链接集合与顺序。 -->
+  <nav class="top-nav">
+    <a href="/" class="nav-brand">
+      <svg viewBox="0 0 24 24" fill="none"><circle cx="6" cy="18" r="2.8" fill="#211C3A"/><circle cx="12" cy="8" r="3" fill="none" stroke="#211C3A" stroke-width="1.8"/><circle cx="18" cy="16" r="2.4" fill="#211C3A"/><line x1="8.4" y1="16.6" x2="10" y2="10.2" stroke="rgba(33,28,58,.5)" stroke-width="1"/><line x1="14" y1="10.2" x2="16" y2="14.8" stroke="rgba(33,28,58,.5)" stroke-width="1"/></svg>
+      拾光 · 课隙
+    </a>
+    <div class="top-nav-links">
+      <a href="/timetable">我的课表</a>
+      <a href="/console">控制台</a>
+      <a href="/workspace">工具台</a>
+      <a href="/docs">接口文档</a>
+    </div>
+    <div class="top-nav-actions">
+      <span class="nav-session" data-nav-session></span>
+    </div>
+  </nav>
+
+  <!-- ═══ Hero ═══ -->
+  <section class="hero">
+
+    <!-- 中心文案 -->
+    <!-- 首屏标题：必须是 h1 —— 之前用 div + span，语义上「整页没有标题」
+         （skill 的 inspect 直接判 no-title FAIL，读屏软件也没有落点）。 -->
+    <h1 class="hero-words">
+      <span class="hw-line"><em>你和目标</em>之间</span>
+      <span class="hw-sub">只差一点课隙</span>
+    </h1>
+
+    <!-- 首屏导语：**紧贴标题 32px**，不再压在按钮上方。
+         改前它离 h1 有 400px，首屏只读到一句诗，没人知道这产品干什么
+         （检查器判 name-only-title）。19px、墨色偏淡、两行收住。 -->
+    <p class="hero-lead">
+      说出你的目标，剩下的交给它&mdash;&mdash;<br />
+      拆成能力缺口，<em>排进课表的空档</em>。
+    </p>
+
+    <!-- 粒子球与粒子字的落位区：canvas 在全屏背景层，这里只用来确定
+         球心/文字中心的视口坐标（JS 读它的 rect），本身不画任何东西。
+         ⚠️ 涵尊 2026-10-02 定：不搞深色背景块 —— 纸面就是舞台，
+         粒子配色全程走纸面可见的墨/蓝/金。 -->
+    <div class="hero-stage" id="hero-stage"></div>
+
+    <!-- CTA：首屏只留**一个**动作 -->
+    <div class="hero-cta">
+      <a class="btn-dark" href="/console">进入控制台 &rarr;</a>
+    </div>
+  </section>
+
+  <!-- ═══ 价值三卡 ═══ -->
+  <section class="section" id="value">
+    <div class="container">
+      <div class="section-head reveal">
+        <h2>它和&ldquo;普通工具&rdquo;不一样</h2>
+        <p>三个本质特征，让它可以接管&ldquo;任务&rdquo;，而不只是&ldquo;按钮&rdquo;。</p>
+      </div>
+      <div class="value-grid">
+        <div class="value-card reveal">
+          <h3>会思考</h3>
+          <p>大模型解析自然语言意图，自主拆解为执行步骤，决定每一步调用哪个工具&mdash;&mdash;无需逐条指令。</p>
+        </div>
+        <div class="value-card reveal">
+          <h3>会执行</h3>
+          <p>用你自己的学习通凭据读取课程、章节与作业，再结合课表与知识图谱，把计划落到具体的时间格。</p>
+        </div>
+        <div class="value-card reveal">
+          <h3>会把关</h3>
+          <p>凡是要改动你数据的操作都会暂停等待确认。你点&ldquo;通过&rdquo;才继续，误改被彻底挡在门外。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ 能力（规格表：左条目名 / 右展开说明）═══ -->
+  <!-- 改前是 4 张同款小卡，与上面三卡同构 —— 相邻两块共用一种版式，
+       滚动时读作「同一团东西的复制」。现在是无框规格表，两种构图轮换。 -->
+  <section class="section" id="how">
+    <div class="container">
+      <div class="section-head reveal">
+        <h2>一层一层，为&ldquo;放心交给它&rdquo;而设计</h2>
+      </div>
+      <div class="capsule-list">
+        <div class="spec-row reveal">
+          <div class="ci-title">多智能体协作</div>
+          <p>AgentBus 让学生 / 分析 / 平台三个智能体协同协商，各司其职。</p>
+        </div>
+        <div class="spec-row reveal">
+          <div class="ci-title">真实学业数据</div>
+          <p>课程 / 章节 / 作业来自你本人学习通账号的真实抓取，非模拟。</p>
+        </div>
+        <div class="spec-row reveal">
+          <div class="ci-title">人类在环把关</div>
+          <p>关键操作强制确认，把最终判断权交回你手里。</p>
+        </div>
+        <div class="spec-row reveal">
+          <div class="ci-title">知识增强检索</div>
+          <p>知识图谱 + RAG 为每一步提供可溯源的依据。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ 收尾 ═══ -->
+  <section class="section cta-band">
+    <div class="container text-center">
+      <h2 class="reveal">把规划交给它，把时间留给自己</h2>
+      <a class="btn-dark reveal" href="/console">进入控制台 &rarr;</a>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="container">
+      <span>拾光 · 课隙 &mdash; 学业求解智能体</span>
+      <span class="foot-note">[ 把时间，还给自己 ]</span>
+    </div>
+  </footer>
+
+  <script src="/static/js/vendor/gsap.min.js"></script>
+  <script src="/static/js/home.js?v=3.2"></script>
+  <script src="/static/js/home-motion.js?v=1.0"></script>
+</body>
+</html>

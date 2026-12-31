@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}清理课程{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+  <div>
+    <h2 class="h4 mb-1">清理无人选修的课程</h2>
+    <p class="mb-0 small" style="color: var(--text-secondary);">
+      关系代数差运算：全部课程 − 被选修的课程。删除后不可恢复。
+    </p>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'course_list' %}">≪ 返回课程列表</a>
+</div>
+
+<div class="card">
+  {% if unused_courses %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>课程</th><th>学期</th><th>创建人</th></tr></thead>
+        <tbody>
+          {% for c in unused_courses %}
+            <tr>
+              <td class="fw-medium">{{ c.course_name }}</td>
+              <td class="text-nowrap">{{ c.semester }}</td>
+              <td style="color: var(--text-secondary);">{{ c.created_by.username }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer d-flex justify-content-end">
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger btn-sm">确认删除这 {{ unused_courses|length }} 门课程</button>
+      </form>
+    </div>
+  {% else %}
+    <div class="empty-state">每门课都有人选，无需清理。</div>
+  {% endif %}
+</div>
+{% endblock %}

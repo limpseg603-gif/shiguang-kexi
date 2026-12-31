@@ -1,0 +1,71 @@
+# 学习方法库 · 记忆与复习（kind: memory）
+#
+# 条件语义（见 src/personalization/method_library.py）：
+#   必要条件：needs_memory / difficulty_min / difficulty_max / chapters /
+#             node_count_min / total_minutes_min —— 不满足即排除
+#   加分项：  tags_any —— 命中加分，不命中不排除
+#   空条件（applies_when: {}）的方法不会被推荐：说不出「为什么是你」，就不占位置。
+#
+# 迁移说明（2026-11-01）：原 library.yaml 的 when 键映射到 applies_when ——
+#   has_decaying → needs_memory（判断题的来源是 recommender 的 has_decaying 信号）；
+#   node_count_gte → node_count_min；total_minutes_gte → total_minutes_min。
+
+version: 1
+kind: memory
+label: 记忆与复习
+
+methods:
+  - id: recall_then_check
+    name: 先回忆再核对
+    summary: 闭卷回忆 → 对照教材 → 把差异记成自测题
+    tags: [记忆, 概念]
+    applies_when: {needs_memory: true}
+    why: 这个单元有「学过但没过线」的知识点，先闭卷回忆再对照答案，比直接重读更能暴露断点。
+    steps:
+      - 合上资料，写出该知识点的定义与典型操作
+      - 对照教材补差异
+      - 把差异点记成一条自测题
+
+  - id: spaced_repeat
+    name: 间隔重复排程
+    summary: 学完当天自测，第 2/4 天回看错题，第 7 天整章抽测
+    tags: [记忆, 长期]
+    applies_when: {node_count_min: 2}
+    why: 记忆条目会在 1/2/4/7 天衰减，把复习分散到多天比一次性背完的留存率高得多。
+    steps:
+      - 今天学完立刻做一次自测
+      - 第 2 天、第 4 天各回看一次（只做错题）
+      - 第 7 天做整章抽测
+
+  - id: active_recall_test
+    name: 闭卷自测
+    summary: 不看资料写要点，对照缺项各出一道小题
+    tags: [检索, 检验]
+    applies_when: {needs_memory: true}
+    why: 直接重读会带来「熟悉感」的错觉；闭卷回忆才是检验掌握的真实方式。
+    steps:
+      - 不看资料写出要点
+      - 对照检查缺了哪几条
+      - 缺的部分各出一道小题
+
+  - id: sleep_consolidation
+    name: 睡前轻复习
+    summary: 睡前只翻线索词，挑三个最不熟的默想，次日先复述
+    tags: [记忆, 时间]
+    applies_when: {total_minutes_min: 120}
+    why: 睡前 20 分钟过一遍当天内容，睡眠期间的记忆巩固会明显提高第二天的回忆率。
+    steps:
+      - 睡前不看新内容，只翻当天笔记的线索词
+      - 挑三个最不熟的默想一遍
+      - 第二天起床先快速复述这三条
+
+  - id: error_attribution
+    name: 错题归因
+    summary: 错题按概念/步骤/粗心分类，只对占比最高那类专项练
+    tags: [纠错, 反思]
+    applies_when: {needs_memory: true}
+    why: 反复错同一类题，通常不是「没记住」，而是某一步方法用错了 —— 先定位错在哪一步。
+    steps:
+      - 把最近的错题按「概念错 / 步骤错 / 粗心」分类
+      - 对每类各写一句原因
+      - 只针对占比最高那类做专项练习

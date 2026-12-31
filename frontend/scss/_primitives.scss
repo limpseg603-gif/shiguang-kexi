@@ -1,0 +1,349 @@
+// =========================================================
+// ③ primitives —— 跨页共享原语（导航 / 按钮 / 标签 / 表单）
+// ---------------------------------------------------------
+// 这一层是上 SCSS 最直观的收益：原文件里 `.top-nav` 相关规则散在 6 处、
+// `.btn-*` 的 hover 各写一遍，改一处要全文搜。现在一个组件一段，
+// `&:hover` / `&--variant` 就地声明。
+// =========================================================
+
+// ── 导航 ─────────────────────────────────────────────────
+// 外壳是**固定槽位**布局，四页共用同一套规则。
+// ⚠️ 不要改回 justify-content: space-between —— 那会让每个元素的位置取决于
+//    「其余元素的总宽度」，各页登录态渲染与否不同时，切页面导航会左右移动。
+//    2026-09-20 实测漂移：首页 links.x=421 / 控制台 441 / 登录页 630。
+//    现行规则：品牌靠左 → 链接紧随（gap）→ 右侧动作区 margin-left:auto 恒定贴右。
+.top-nav {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  // ⚠️ 2026-11-04 第十版：导航的左右内距 = **正文容器的左右边缘**。
+  //    改前是固定 2.5rem(40px)，而 .container 是 min(1040px,90vw) 居中
+  //    → 1440 下导航从 40px 起排、正文从 200px 起排，**两套边距**：
+  //    左上角字标与下方标题差 160px，整页读着「没对齐」但说不出哪里错。
+  //
+  //    试过两种写法，都失败，别重走：
+  //      ① padding-inline: max(2.5rem, calc((100% - 1040px)/2))
+  //         → 视口 <1156 时容器按 90vw 算（含 5vw 居中），这里却退回 2.5rem，
+  //           两者在 1000px 宽下差 34px。
+  //      ② width: min(1040px,90vw) + margin:auto 把导航自身收窄
+  //         → 下面 ::before 的 100vw 全宽底色比 324px 的导航盒宽，
+  //           scrollWidth 多出 18px，360px 下字标被判溢出
+  //           （e2e_ui_consistency ⑥ 抓到的正是这条）。
+  //
+  //    现行：保持全宽（::before 才能和盒子等宽），用**照抄 .container 的公式**
+  //    算内距 —— min(page-max, 90vw) 居中后的左右余量，两边同源，构造上不可能错位。
+  width: 100%;
+  padding: 1rem max(1rem, calc((100% - min(var(--page-max), 90vw)) / 2));
+  //
+  // ⚠️ sticky 的两个早已踩过的坑，改这几行前先读：
+  //    ① body 上的 overflow-x: hidden 会让 body 变成滚动容器、sticky 直接失效
+  //       → 必须用 overflow-x: **clip**。
+  //    ② 只给半透明底、不给 backdrop-filter：正文会从导航底下穿过去，读起来很脏。
+  position: sticky;
+  top: 0;
+  z-index: 60;
+
+  // 铺满整宽的底色 + 模糊。用伪元素而不是自身，是因为自身宽度已被收窄到 1200。
+  // 背景从「边框线」改成「比画布亮一档的色阶」—— 一条横贯全宽的 1px 线是
+  // 最廉价的分区手段，吸顶后还会随滚动压在内容上，读作脏边。
+  //
+  // ⚠️ 2026-11-05 第十四版：**导航纸带自己的纸纹**，不是「纸 + 半透明白」。
+  //    上一版的问题不是深浅，是**色相**：米黄 #FBF5E7 的 R−B = 19，
+  //    纸只有 7 —— 一条和页面不同种的材料，所以怎么调透明度都不对。
+  //    现在颜色取 `--nav-surface`（同暖度、明度 +5），纹理取 `--nav-grain`
+  //    （由那张纸重新派生的纸色噪点，振幅与全页一致）。
+  //    分界只留一条黄铜发丝线 + 极轻下投影：让导航「浮起半毫米」，而不是「换一种颜色」。
+  //
+  //    ⚠️ 不要加回 backdrop-filter：不透明面 + 模糊 = 把纸纹糊平的「界面条」。
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 50%;
+    width: 100vw;
+    transform: translateX(-50%);
+    background-color: var(--nav-surface);
+    // 纸纹是不透明的（alpha 钉死 1），所以它会**盖住**上面那行 background-color ——
+    // 导航的颜色实际由 `--nav-grain` 的均值决定，`--nav-surface` 只是解码失败时的兜底。
+    // 改颜色要改 `$nav-surface`（grain 由它派生），不是改这里。
+    background-image: var(--nav-grain);
+    background-repeat: repeat;
+    background-size: var(--nav-grain-size);
+    background-attachment: scroll;
+    box-shadow: inset 0 -1px 0 var(--nav-line), var(--nav-shadow);
+    z-index: -1;
+  }
+
+  @media (min-width: 768px) {
+    // 只改纵向内距；横向必须沿用上面那条同源公式，改回padding简写就又成两套边距
+    padding-block: 1.2rem;
+    gap: 2rem;
+  }
+}
+
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  // ⚠️ 第十一版：16.3px 的「拾光 · 课隙」原先用衬线 → 落到宋体，实测最糊的一处。
+  font-family: var(--font-head);
+  font-size: 1.02rem;
+
+  svg { width: 22px; height: 22px; }
+}
+
+.top-nav-links {
+  display: none;
+  align-items: center;
+  gap: 1.6rem;
+
+  @media (min-width: 768px) { display: flex; }
+
+  a {
+    color: var(--ink-soft);
+    font-size: var(--fs-meta);
+    transition: color 0.2s;
+
+    &:hover { color: var(--ink); }
+
+    // 当前页：只加粗 + 墨色，不加下划线 —— 导航已有 4 项，再加条会像标签页。
+    // aria-current 由 HTML 标，JS 不再判断路径（静态页没有路由可依赖）。
+    &[aria-current="page"] { color: var(--ink); font-weight: 600; }
+  }
+}
+
+// 右侧动作区：登录态 + 一个次要动作按钮
+.top-nav-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+// 登录态「昵称 · 退出 / 登录」。
+// 2026-09-20 由 console.css 迁入共享层：首页只引 fonts.css + lumiclay.css，
+// 不引 console.css，此前它的登录态是**裸 span**，字号与位置都与其余三页不同。
+.nav-session {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: var(--fs-meta);
+}
+
+.nav-session-name {
+  color: var(--ink);
+  max-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-session-logout,
+.nav-session-login {
+  font-family: var(--font-body);
+  font-size: var(--fs-meta);
+  color: var(--ink-soft);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  border-bottom: 1px solid transparent;
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+
+  &:hover { color: var(--ink); border-bottom-color: var(--ink); }
+}
+
+// ── 按钮（P10 合并：全站唯一一套）──────────────────────────
+// 此前是**两套**：首页 btn-dark/btn-light 与其余三页 btn-primary/btn-ghost/btn-danger，
+// 语义相同、类名不同、尺寸也不同（.72rem×1.6rem vs .55rem×1.1rem）。
+// 现合并为唯一来源，保留旧类名作为别名 —— 首页 HTML 无需改动，
+// 导航栏宽度也不受影响（P3-6 的 6 条横向对齐锁依赖按钮实际尺寸）。
+$btn-variants: primary, dark, ghost, light, danger;
+
+.btn,
+.btn-primary,
+.btn-dark,
+.btn-ghost,
+.btn-light,
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-family: var(--font-body);
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  padding: 0.55rem 1.1rem;
+  border-radius: var(--r-btn);
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background 0.2s var(--ease), border-color 0.2s var(--ease),
+              color 0.2s var(--ease);
+}
+
+.btn-primary,
+.btn-dark {
+  background: var(--ink);
+  color: var(--on-ink);
+
+  &:hover { background: var(--ink-hover); }
+}
+
+.btn-ghost,
+.btn-light {
+  background: var(--bg);
+  color: var(--ink);
+  border-color: var(--border-strong);
+
+  &:hover { border-color: var(--ink); }
+}
+
+.btn-danger {
+  background: var(--bg);
+  color: var(--err);
+  border-color: rgba(168, 64, 47, 0.3);
+
+  &:hover { background: var(--err-bg); border-color: var(--err); }
+}
+
+.btn-sm { padding: 0.34rem 0.72rem; font-size: var(--fs-meta); }
+.btn-block { width: 100%; }
+
+.btn-primary:disabled,
+.btn-dark:disabled,
+.btn-ghost:disabled,
+.btn-light:disabled,
+.btn-danger:disabled { opacity: 0.45; cursor: not-allowed; }
+
+// 首页 hero / CTA 的主视觉按钮：**只是更大**，不发光、不投影。
+// ⚠️ 2026-11-04 第十版：删掉 box-shadow（静止 + hover 两处）。
+//    改前 hover 时阴影扩到 18px 半径 —— 那不是「有重量」，是按钮浮在纸上。
+//    现在重量来自尺寸（padding 0.8/1.8rem）与实心墨底，位移收到 1px。
+// ⚠️ 只作用于首页 CTA 容器，不要外扩到导航或控制台。
+.hero-cta,
+.cta-band {
+  .btn-dark,
+  .btn-primary {
+    padding: 0.8rem 1.8rem;
+    font-size: var(--fs-body);
+    transition: background 0.25s var(--ease), transform 0.25s var(--ease);
+
+    &:hover { transform: translateY(-1px); }
+    &:active { transform: translateY(0); }
+  }
+}
+
+// ── 层级标签（跨页统一的小标题语言）────────────────────────
+// ⚠️ 2026-11-04 第十版：从「0.62rem(10px) + 0.16em 字距 + 全大写」改成
+//    **12px 句首大写、字距归零**。改前一屏出现 6 处微型大写标签
+//    （ACADEMIC PLANNING AGENT / MY TIMETABLE / MAIN CONSOLE …），
+//    实测判 micro-label —— 微型大写加宽字距是「模板感」最标准的信号之一：
+//    它不传递信息，只传递「我在做排版」。
+//    这些标签现在只做**定位**，不做装饰：读得清、不抢标题。
+.eyebrow {
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-faint);
+}
+
+// ── 胶囊标签：发丝描边取代黏土色块 ─────────────────────────
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--fs-meta);
+  color: var(--ink-soft);
+  padding: 0.16rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+  white-space: nowrap;
+
+  &--ok   { color: var(--ok);   border-color: rgba(63, 122, 90, 0.28);  background: var(--ok-bg); }
+  &--warn { color: var(--warn); border-color: rgba(138, 106, 22, 0.30); background: var(--warn-bg); }
+  &--err  { color: var(--err);  border-color: rgba(168, 64, 47, 0.28);  background: var(--err-bg); }
+  &--info { color: var(--info); border-color: rgba(74, 90, 140, 0.28);  background: var(--info-bg); }
+
+  // 语义对照 chip（P8 建立 → P10 改为水墨白金）
+  // 原为「蓝 = 客观排课 / 金 = 我要学的」。P10 全局转水墨白金后蓝色退场，
+  // 改为「**墨 = 客观排课 / 金 = 我要学的**」—— 墨色本就代表"既定事实"。
+  // ⚠️ 边界：只当**标记色**，不得用于主按钮 / CTA / 主标题；**首页不引用**。
+  &--tt   { color: var(--t-ink); border-color: var(--border-strong); background: var(--t-ink-fade); }
+  &--task { color: var(--accent-deep); border-color: rgba(176, 138, 50, 0.34); background: var(--accent-soft); }
+}
+
+// 状态圆点：无 emoji 的状态指示
+.chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+// ── 标签页：墨色下划线，无渐变 ──────────────────────────────
+// ⚠️ P11 由 console.css 迁入共享层：首页只引 fonts.css + lumiclay.css，
+//    此前的 tab 选中态无法在首页复用。
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.tab {
+  padding: 0.8rem 1.15rem;
+  font-size: var(--fs-body);
+  color: var(--ink-soft);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  white-space: nowrap;
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+
+  &:hover { color: var(--ink); }
+
+  &.is-active { color: var(--ink); border-bottom-color: var(--ink); }
+}
+
+// ── 表单控件：面层白 + 发丝描边，聚焦时边框转墨色 ──────────
+.field {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: var(--fs-meta);
+  color: var(--ink-soft);
+}
+
+// ⚠️ 2026-11-04 第九版：底色由 `--bg` 改为 `--paper`。
+//    此前输入框与画布**同色**，只剩一条 0.10 alpha 的发丝边 —— 在近中性的画布上
+//    整排输入框读成"空的灰槽"，看起来像没做完的表单。
+//    改成半透白面层（比画布亮约 9 个色阶）后，输入区与画布有了实体上的区分，
+//    而且和卡片用同一块"纸"，不会多出一种材质。
+.input {
+  width: 100%;
+  padding: 0.6rem 0.85rem;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease),
+              background 0.25s var(--ease);
+
+  &::placeholder { color: var(--ink-faint); }
+
+  &:hover { border-color: var(--border-strong); }
+
+  &:focus {
+    outline: none;
+    // 聚焦时换成**不透明**面层：输入中的框要比周围更实，而不是更淡
+    background: var(--paper-solid);
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px rgba(33, 28, 58, 0.06);
+  }
+}
+
+textarea.input { resize: vertical; line-height: 1.6; }
+select.input { cursor: pointer; }

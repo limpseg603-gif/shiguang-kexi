@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>执行看板 &mdash; 拾光 · 课隙</title>
+<meta name="description" content="执行看板：知识图谱与语料规模、自然语言执行现场、审批中心与课表子系统状态" />
+<link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg" />
+<link rel="stylesheet" href="/static/css/fonts.css" />
+<link rel="stylesheet" href="/static/css/lumiclay.css?v=15.3" />
+<link rel="stylesheet" href="/static/css/console.css?v=20261104f" />
+<script defer src="/static/js/session.js"></script>
+</head>
+<body>
+
+<!-- ═══ 导航（四页同一外壳，逐字一致）═══
+     2026-11-04 修正：此前四页各不相同 —— console 缺「接口文档」、
+     workspace / login 缺 .top-nav-actions 包裹并多一个按钮、home 多「进入控制台」。
+     从首页点进控制台，导航项当场变样，这就是「导航栏没有做继承」。
+     改这里必须四页同改；e2e_ui_consistency 会比对四页的链接集合与顺序。 -->
+<nav class="top-nav">
+  <a href="/" class="nav-brand">
+    <svg viewBox="0 0 24 24" fill="none"><circle cx="6" cy="18" r="2.8" fill="#211C3A"/><circle cx="12" cy="8" r="3" fill="none" stroke="#211C3A" stroke-width="1.8"/><circle cx="18" cy="16" r="2.4" fill="#211C3A"/><line x1="8.4" y1="16.6" x2="10" y2="10.2" stroke="rgba(33,28,58,.5)" stroke-width="1"/><line x1="14" y1="10.2" x2="16" y2="14.8" stroke="rgba(33,28,58,.5)" stroke-width="1"/></svg>
+    拾光 · 课隙
+  </a>
+  <div class="top-nav-links">
+    <a href="/timetable">我的课表</a>
+    <a href="/console" aria-current="page">控制台</a>
+    <a href="/workspace">工具台</a>
+    <a href="/docs">接口文档</a>
+  </div>
+  <div class="top-nav-actions">
+    <span class="nav-session" data-nav-session></span>
+  </div>
+</nav>
+
+<main class="page-main">
+
+  <header class="page-intro">
+    <div class="eyebrow">academic planning agent</div>
+    <h1 class="page-title">执行看板</h1>
+    <p class="page-lead">
+      一条指令从意图到执行的完整现场：先看系统当前规模，再下指令看计划、步骤与审批，
+      最后读报告。所有数字都来自真实接口，取不到就显示 &mdash;，不拿 0 冒充。
+    </p>
+    <div class="row row--wrap gap-sm" style="margin-top:.85rem">
+      <span class="chip" id="dash-status">连接中</span>
+    </div>
+  </header>
+
+  <!-- ═══ 系统规模 ═══
+       旧版这块**没有 panel-head**：标题在 KPI 里是重复信息，只留一条发丝线分隔的
+       五格更干净。状态胶囊挪到 page-intro，跟着页面标题走。 -->
+  <section class="stat-band">
+    <div class="kpi-strip">
+      <div class="kpi">
+        <div class="kpi-val" id="kpi-kg">&mdash;</div>
+        <div class="kpi-label">知识点 / 前置关系</div>
+        <div class="kpi-src">知识图谱</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val" id="kpi-rag">&mdash;</div>
+        <div class="kpi-label">语料文档</div>
+        <div class="kpi-src">向量库</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val" id="kpi-points">&mdash;</div>
+        <div class="kpi-label">知识点总数</div>
+        <div class="kpi-src">课程范围</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val" id="kpi-mastery">&mdash;</div>
+        <div class="kpi-label">掌握度均值</div>
+        <div class="kpi-src">自我评估</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val" id="kpi-reviews">&mdash;</div>
+        <div class="kpi-label">今日待复习</div>
+        <div class="kpi-src">记忆调度</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ 我的课表入口（旧版是一整条横向卡：说明 + 数据 + 按钮同排）═══ -->
+  <section class="panel">
+    <div class="panel-body">
+      <div class="tt-entry">
+        <div class="tt-entry-main">
+          <div class="grow">
+            <div class="eyebrow">my timetable</div>
+            <h2 class="panel-title">我的课表</h2>
+            <p class="small muted" id="tt-entry-note" style="margin-top:.35rem">正在读取课表状态…</p>
+          </div>
+          <a class="btn btn-primary" href="/timetable">打开我的课表</a>
+        </div>
+        <div class="tt-entry-stats" id="tt-entry-stats">
+          <span class="tt-entry-stat"><span class="tt-entry-val">&mdash;</span> 探测中</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ 对话式执行 ═══ -->
+  <section class="panel">
+    <div class="panel-head">
+      <div class="grow">
+        <div class="eyebrow">main console</div>
+        <h2 class="panel-title">对话式执行</h2>
+      </div>
+      <span class="chip tiny">学生视角</span>
+    </div>
+    <div class="panel-body">
+      <div class="row">
+        <input id="nl-input" class="input grow" type="text" autocomplete="off"
+               aria-label="自然语言指令" placeholder="例如：帮我出几道快速排序的练习题">
+        <button id="nl-run" class="btn btn-primary" type="button">执行</button>
+      </div>
+      <!-- 示例指令：console.js 按 [data-nl] 绑定「填入并执行」。
+           2026-10-25 恢复时这一排入口卡丢失，导致控制台只能手打、
+           演示脚本 demo_run.py 的点击选择器也一并失效。 -->
+      <div class="row row--wrap gap-sm" style="margin-top:.65rem">
+        <span class="tiny faint">试试</span>
+        <button class="btn btn-ghost btn-sm" type="button"
+                data-nl="帮我出5道动态规划练习题">出 5 道动态规划题</button>
+        <button class="btn btn-ghost btn-sm" type="button"
+                data-nl="我的课表这周有什么课">看这周的课表</button>
+        <button class="btn btn-ghost btn-sm" type="button"
+                data-nl="把本周作业发布到超星学习通">发布作业（需审批）</button>
+      </div>
+      <div id="exec-report" class="pre-wrap mono small" style="margin-top:1.1rem;">
+        还没有报告。执行一条指令后，这里会给出目标达成情况与警告。
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ 执行看板 / 协商消息流 / 审批中心 ═══
+       ⚠️ `.dash-grid` 在 ≥1024px 是 12 栏栅格，子元素**必须**带 span-*：
+          不给就各自只占 1 栏（87px），整块会被挤成竖排单字（2026-11-02 踩过）。
+       5 / 4 / 3 沿用旧版：看板最宽（内容是一列步骤），审批最窄（一列卡片）。 -->
+  <div class="dash-grid">
+
+    <section class="panel span-5 stack">
+      <div class="panel-head">
+        <div class="grow">
+          <div class="eyebrow">execution</div>
+          <h2 class="panel-title">执行看板</h2>
+        </div>
+        <span class="chip tiny" id="board-hint">待执行</span>
+      </div>
+      <!-- 这里**不能**用 flow-rail：那是 flow-item 内部 14px 宽的轨道装饰，
+           套在整块板上会把内容压成竖排单字（2026-11-02 实测）。 -->
+      <div id="exec-board" class="flow-board panel-body--tight">
+        <div class="flow-item">
+          <span class="flow-glyph">&#9675;</span>
+          <span class="flow-text">尚未执行</span>
+        </div>
+      </div>
+      <p class="flow-note flow-note--foot">
+        写操作会在执行前停下来等待确认；只读查询直接执行。
+      </p>
+    </section>
+
+    <section class="panel span-4 stack">
+      <div class="panel-head">
+        <div class="grow">
+          <div class="eyebrow">multi-agent</div>
+          <h2 class="panel-title">Agent 协商消息流</h2>
+        </div>
+      </div>
+      <div class="row row--wrap gap-sm" style="padding:.85rem 1.3rem 0">
+        <input id="agent-course" class="input" type="text" autocomplete="off" value="CS101"
+               aria-label="协商演示的课程编号" style="width:7.5rem">
+        <button id="agent-demo" class="btn btn-ghost btn-sm" type="button">演示协商</button>
+      </div>
+      <!-- ⚠️ min-height 是**整行高度**的锚：底部三张卡被栅格拉成等高，
+           这块聊天区的 min-height 一旦定大，另两张卡（内容少得多）就被
+           一起顶高、底部空出上百像素（实测 12rem 时行高 328px、审批中心
+           空 232px）。8rem 在空态下约 4 行，有消息时按内容长到 26rem。 -->
+      <!-- 图例单独一行：和输入框挤在一排时，span-4 宽度下会折行成
+           「CS101 演示协商 Student / Analytics Platform」两截，读起来像两段无关内容。 -->
+      <div class="row row--wrap gap-sm tiny muted" style="padding:.55rem 1.3rem 0">
+        <span class="row gap-sm"><span class="legend-dot bg-student"></span>Student</span>
+        <span class="row gap-sm"><span class="legend-dot bg-analytics"></span>Analytics</span>
+        <span class="row gap-sm"><span class="legend-dot bg-platform"></span>Platform</span>
+      </div>
+      <div id="agent-stream" class="panel-body--tight grow scroll-y mono small" style="max-height:26rem;min-height:5rem;">
+        尚无协商消息。
+      </div>
+    </section>
+
+    <section class="panel span-3 stack">
+      <div class="panel-head">
+        <div class="grow">
+          <div class="eyebrow">human in the loop</div>
+          <h2 class="panel-title">审批中心</h2>
+        </div>
+      </div>
+      <div id="approval-center" class="panel-body grow stack">
+        <div class="empty">正在读取待审批清单…</div>
+      </div>
+    </section>
+
+  </div>
+
+</main>
+
+<script defer src="/static/js/harness-ws.js"></script>
+<script defer src="/static/js/execution-board.js?v=20261109"></script>
+<script src="/static/js/console.js?v=20261104" defer></script>
+
+<footer class="foot">
+  <div class="container">
+    <span>拾光 · 课隙 &mdash; 学业求解智能体</span>
+    <span class="foot-note">[ 把时间，还给自己 ]</span>
+  </div>
+</footer>
+
+</body>
+</html>

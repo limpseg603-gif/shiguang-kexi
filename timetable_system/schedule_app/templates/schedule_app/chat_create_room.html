@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}创建讨论组{% endblock %}
+
+{% block content %}
+{% comment %}
+结构照原版（_recover/orig_src/.../chat_create_room.html）：定宽 600 + 单列 select + 帮助文本。
+原版的 form-text「如果课程已有讨论组，将直接进入」是有用的预期管理，保留。
+去掉了 💬 emoji。
+{% endcomment %}
+<div class="mx-auto" style="max-width: 600px;">
+  <div class="page-header">
+    <h2 class="h4 mb-1" style="font-family: 'Noto Serif SC', 'STSong', serif; letter-spacing: .04em;">创建课程讨论组</h2>
+    <p class="mb-0 small" style="color: var(--text-secondary);">为某门课建一个专属讨论组，那门课的同学都能进来</p>
+  </div>
+
+  <div class="card">
+    <div class="card-body p-4">
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-4">
+          <label class="form-label" for="f-course">选择课程<span class="text-danger"> *</span></label>
+          <select class="form-select" id="f-course" name="course_id" required>
+            <option value="">—— 选择课程 ——</option>
+            {% for c in courses %}
+              <option value="{{ c.course_id }}">{{ c.course_name }}{% if c.teacher %}（{{ c.teacher }}）{% endif %}</option>
+            {% endfor %}
+          </select>
+          <div class="form-text small">如果这门课已有讨论组，将直接进入，不会重复创建。</div>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary">创建讨论组</button>
+          <a href="{% url 'chat_lobby' %}" class="btn btn-outline-secondary">返回</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

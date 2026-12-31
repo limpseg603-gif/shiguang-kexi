@@ -1,0 +1,68 @@
+// =========================================================
+// 构建期自检：对比度一次性全算
+// ---------------------------------------------------------
+// 由 lumiclay.scss @use，所以**每次构建都会跑**。任何一条不达标，
+// sass 直接 @error 中断，产物不会生成 —— 不存在"改了色但没验"的情况。
+//
+// 下面每组都写清「谁压谁」，因为**方向错了比值一样很好看**：
+// 2026-11-04 我把 .btn-gold 改成 color: var(--primary)，深色模式下变成
+// "浅字压亮金"，实测 1.69:1，被 _verify_timetable_pages.py 抓出 3 页判红。
+// 而我当时在注释里写的 8.57:1 是"黄铜当文字压深底"——方向相反。
+// 教训：断言必须写清 (前景, 背景)，不能只写一个数字。
+// =========================================================
+
+@use "contrast" as c;
+@use "palette" as p;
+
+// 正文级（AA 下限 4.5:1）
+$_c1: c.require-aa(p.$ink, p.$canvas, "墨 on 画布");
+$_c2: c.require-aa(p.$ink, p.$paper-solid, "墨 on 面层");
+$_c3: c.require-aa(p.$ink-soft, p.$canvas, "副文本 ink-soft on 画布");
+$_c4: c.require-aa(p.$ink-soft, p.$paper-solid, "副文本 ink-soft on 面层");
+// ⚠️ 第十三版：ink-soft / ink-faint 从 alpha 改成**实色**后，这两条断言也换成了
+//    实色比较。原来用 require-aa-alpha($ink, .64, …) 描述的是一种「墨与纸混合」
+//    的颜色 —— 而那正是「油墨效果不好」的成因（纸纹从笔画里透出来）。
+//    ink-faint 现在也承载 13px 的注脚/占位文字，所以按正文级 4.5:1 要求它。
+$_c3b: c.require-aa(p.$ink-faint, p.$canvas, "注脚 ink-faint on 画布");
+$_c5: c.require-aa(p.$brass-deep, p.$canvas, "压暗黄铜 on 画布");
+$_c6: c.require-aa(p.$brass-deep, p.$paper-solid, "压暗黄铜 on 面层");
+$_c7: c.require-aa(p.$on-brass, p.$brass, "黄铜实底上的文字（恒深色）");
+$_c8: c.require-aa(p.$on-ink, p.$ink, "墨实底上的文字");
+$_c9: c.require-aa(p.$ok, p.$canvas, "成功色 on 画布");
+$_c10: c.require-aa(p.$warn, p.$canvas, "警告色 on 画布");
+$_c11: c.require-aa(p.$err, p.$canvas, "错误色 on 画布");
+$_c12: c.require-aa(p.$info, p.$canvas, "信息色 on 画布");
+
+// 大字号级（AA Large 下限 3:1，用于 ≥24px / ≥18.66px 粗体）
+$_c13: c.require-aa(p.$brass-display, p.$canvas, "大标题黄铜 on 画布", 3);
+
+// 图形级（下限 3:1）：黄铜**只允许**出现在图形 / 描边 / 图标上。
+// 它到不了 4.5，所以不能做任何小字 —— 这条断言就是那个"禁止"的机器版本。
+$_c14: c.require-aa(p.$brass, p.$canvas, "黄铜图形 on 画布（禁止用于小字）", 2.5);
+
+// ═════════════════════════════════════════════════════════
+// 深色（课表侧 [data-theme="dark"]）
+// ---------------------------------------------------------
+// 课表是唯一跑双主题的子系统。第九版之前，这 8 组对比度**只由**
+// `scripts/_verify_timetable_pages.py` 在运行期检查 —— 那个脚本要启服务、
+// 起浏览器，跑一次几十秒，平时不会随手跑。现在编译期就拦住。
+//
+// 卡面不是不透明的：`.card` 用 `--card-bg: rgba($card-dark, .60)` 压在墨底上，
+// 所以拿 $card-dark 直接算会偏乐观，必须 flatten 成有效色。
+// =========================================================
+$_card-dark-eff: c.flatten(p.$card-dark, 0.60, p.$canvas-dark);
+
+$_d1: c.require-aa(p.$ink-dark, p.$canvas-dark, "深色：文本 on 墨底");
+$_d2: c.require-aa(p.$ink-dark, $_card-dark-eff, "深色：文本 on 卡面");
+$_d3: c.require-aa(p.$ink-dark-soft, p.$canvas-dark, "深色：副文本 on 墨底");
+$_d4: c.require-aa(p.$ink-dark-soft, $_card-dark-eff, "深色：副文本 on 卡面");
+$_d5: c.require-aa(p.$brass-dark, p.$canvas-dark, "深色：黄铜 on 墨底");
+// ⚠️ 方向：这是「文字压在**黄铜实底**上」，与「黄铜当文字压深底」不是一回事。
+//    2026-11-04 我把 .btn-gold 写成 color: var(--primary)，深色下变成
+//    浅字压亮金 1.69:1，就是混了这两个方向。
+$_d6: c.require-aa(p.$on-ink-dark, p.$brass-dark, "深色：墨字 on 亮金实底");
+$_d7: c.require-aa(p.$ok-dark, p.$canvas-dark, "深色：成功色 on 墨底");
+$_d8: c.require-aa(p.$warn-dark, p.$canvas-dark, "深色：警告色 on 墨底");
+$_d9: c.require-aa(p.$err-dark, p.$canvas-dark, "深色：错误色 on 墨底");
+$_d10: c.require-aa(p.$info-dark, p.$canvas-dark, "深色：信息色 on 墨底");
+

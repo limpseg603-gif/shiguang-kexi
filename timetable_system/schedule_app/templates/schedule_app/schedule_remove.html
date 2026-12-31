@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}移出课表{% endblock %}
+
+{% block content %}
+{% comment %}
+结构照原版（_recover/orig_src/.../schedule_remove.html）：500 定宽、居中、圆形警示图标。
+原版的图标色写死 #EF4444（正红），与水墨调的 --danger #A8402F 不是一回事，统一走 token。
+三个确认页（移出课表 / 删除课程 / 删除笔记）共用这一套结构。
+{% endcomment %}
+<div class="mx-auto" style="max-width: 500px;">
+  <div class="card text-center">
+    <div class="card-body p-5">
+      <div class="mb-3">
+        <span class="confirm-icon" aria-hidden="true">
+          <svg class="ic" width="26" height="26"><use href="#i-circle-x"></use></svg>
+        </span>
+      </div>
+      <h5 class="mb-2">确认移出课程</h5>
+      <p class="mb-2">从课表中移出 <strong>{{ schedule.course.course_name }}</strong>？</p>
+      {# 元信息三枚图标（2026-11-04）：教师 / 时段 / 学期各一个落点，与课程行 .course-row__meta 同款 #}
+      <p class="mb-0 small" style="color: var(--text-secondary);">
+        <svg class="ic meta-ic" width="12" height="12" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg>{{ schedule.course.teacher|default:"—" }}
+        <span class="tt-sep">·</span><svg class="ic meta-ic" width="12" height="12" aria-hidden="true" focusable="false"><use href="#i-clock"></use></svg>{{ schedule.course.weekday_name }} {{ schedule.course.time_slot|default:"待排" }}
+        <span class="tt-sep">·</span><svg class="ic meta-ic" width="12" height="12" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg>{{ schedule.semester }}
+      </p>
+      <p class="mt-2 mb-0 small" style="color: var(--text-secondary);">只解除你与这门课的选课关系，课程本身仍留在课程库。</p>
+
+      <form method="post" class="mt-4 d-flex justify-content-center gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger px-4">确认移出</button>
+        <a href="{% url 'schedule_list' %}" class="btn btn-outline-secondary px-4">取消</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
